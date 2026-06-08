@@ -1,0 +1,67 @@
+name: SBOM
+
+# Generates a CycloneDX Software Bill of Materials for every push to main and
+# on demand. Publishes as a workflow artifact and a release asset (if the run
+# was triggered by a tag).
+#
+# Why we want this:
+#   - Compliance teams ask for SBOMs on every release (NTIA / EO 14028).
+#   - When a CVE drops, you can grep the SBOM instead of running `pnpm why`
+#     in a half-rotted checkout.
+#   - OSSF Scorecard rewards repos that publish SBOMs.
+#
+# Anchore's sbom-action handles the npm / pnpm dependency tree and emits
+# CycloneDX JSON. Switch to syft's `--output spdx-json` if your downstream
+# tooling prefers SPDX.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate CycloneDX SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # SBOM is generated from the resolved tree, so install must run first.
+      - run: pnpm install --frozen-lockfile
+
+      # Anchore Syft (via the action) walks node_modules/ + pnpm-lock.yaml
+      # and produces CycloneDX JSON. Dependency-Submission API receives the
+      # tree so Dependabot / GitHub UI can show it under Insights → Dependency graph.
+      - name: Generate SBOM
+        uses: anchore/sbom-action@9246b90769f852b3a8921f330c59e0b3f439d6e9 # v0.20.1
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cyclonedx.json
+          # Surface the SBOM as a job summary table for at-a-glance review.
+          upload-artifact: true
+          upload-release-assets: true
+          dependency-snapshot: true
+
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: always()
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cyclonedx.json
+          retention-days: 90

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/app/**/{page,layout,loading,error,not-found,template,default,route,opengraph-image,twitter-image,icon,apple-icon,sitemap,robots,manifest,global-error}.{ts,tsx}",
+    "src/proxy.ts",
+    "instrumentation.ts",
+    "instrumentation-client.ts",
+    "sentry.server.config.ts",
+    "sentry.edge.config.ts",
+    "src/testing/mocks/browser.ts",
+    "src/testing/mocks/server.ts",
+    ".storybook/main.ts",
+    ".storybook/test-runner.ts",
+    "src/**/*.stories.{ts,tsx}"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+  "ignore": [
+    "src/shared/lib/apiClient.ts",
+    "src/shared/lib/logger.ts",
+    "src/shared/errors/AppError.ts",
+    "src/shared/config/serverEnv.ts",
+    "src/shared/auth/requireAuth.ts",
+    "src/shared/auth/jwtCookie.ts",
+    "src/shared/observability/errorReporter.ts",
+    "src/shared/observability/sentryRedact.ts",
+    "src/shared/security/csp.ts",
+    "src/shared/security/csrf.ts",
+    "src/shared/security/fetchGuard.ts",
+    "src/shared/security/rateLimit.ts",
+    "src/testing/test-utils.tsx",
+    "src/shared/types/index.ts"
+  ],
+  "ignoreDependencies": [
+    "tailwindcss",
+    "@hookform/resolvers",
+    "react-hook-form",
+    "zustand",
+    "@testing-library/user-event",
+    "@storybook/addon-a11y",
+    "pino-pretty",
+    "server-only",
+    "size-limit",
+    "@size-limit/file",
+    "http-server"
+  ],
+  "ignoreBinaries": ["dot"],
+  "next": {
+    "entry": ["src/app/**/*.{ts,tsx}"]
+  },
+  "storybook": false
+}

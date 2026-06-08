@@ -1,0 +1,52 @@
+name: Dependabot auto-merge
+
+# Auto-approves and queues auto-merge for Dependabot PRs that:
+#   1. Are authored by dependabot[bot] (impostor-safe — actor is enforced by GitHub).
+#   2. Are patch OR minor updates.
+#   3. Have CI green (GitHub's merge queue / branch protection enforces this).
+#
+# Majors are intentionally NOT auto-merged — they need human review for
+# breaking changes. Same for GHA bumps where the SHA changed enough that
+# Dependabot couldn't determine semver impact.
+#
+# Requires branch protection on `main` with required status checks (validate /
+# build / e2e / etc. from ci.yml) so this never merges a red PR.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  # Required to merge / approve.
+  contents: write
+  pull-requests: write
+
+jobs:
+  dependabot:
+    name: Auto-merge Dependabot PRs
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@d7267f607e9d3fb96fc2fbe83e0af444713e90b7 # v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Approve PR
+        if: |
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge (squash)
+        if: |
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

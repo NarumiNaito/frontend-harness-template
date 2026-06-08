@@ -1,0 +1,2350 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>設定ファイル完全ガイド — next-setting</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --surface2: #222537;
+        --surface3: #2a2d40;
+        --border: #2e3147;
+        --text: #e2e4f0;
+        --muted: #7b7f9e;
+        --accent: #6c8ef7;
+        --green: #4ade80;
+        --yellow: #facc15;
+        --red: #f87171;
+        --purple: #c084fc;
+        --cyan: #67e8f9;
+        --orange: #fb923c;
+        --pink: #f472b6;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        font-size: 14px;
+        line-height: 1.6;
+        padding: 40px 24px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: var(--accent);
+      }
+      h3 {
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      p {
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        margin-bottom: 16px;
+        font-size: 13px;
+      }
+
+      .eval-banner {
+        background: linear-gradient(135deg, #1c4532 0%, #14532d 100%);
+        border: 1px solid #22c55e;
+        border-radius: 10px;
+        padding: 16px 22px;
+        margin-bottom: 32px;
+      }
+      .eval-banner .grade {
+        font-size: 11px;
+        font-weight: 700;
+        color: #86efac;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+      }
+      .eval-banner .verdict {
+        font-size: 15px;
+        font-weight: 600;
+        color: #d1fae5;
+        margin-bottom: 4px;
+      }
+      .eval-banner .sub {
+        font-size: 12px;
+        color: #6ee7b7;
+      }
+
+      /* ─── TOC ─── */
+      nav {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 40px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px 24px;
+      }
+      nav a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 13px;
+        padding: 2px 0;
+        display: block;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      nav .group-label {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--muted);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 4px 0;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 4px;
+      }
+
+      /* ─── Section ─── */
+      section {
+        margin-bottom: 56px;
+      }
+      .section-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+      }
+      .section-lead {
+        color: var(--muted);
+        margin-bottom: 20px;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      /* ─── Quick-ref table ─── */
+      .table-wrap {
+        overflow-x: auto;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      thead th {
+        background: var(--surface2);
+        padding: 10px 14px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+      }
+      tbody tr:nth-child(even) {
+        background: var(--surface);
+      }
+      tbody tr:hover {
+        background: var(--surface2);
+      }
+      tbody td {
+        padding: 9px 14px;
+        font-size: 13px;
+        vertical-align: middle;
+      }
+      .file {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 12px;
+        color: var(--cyan);
+      }
+      .yes {
+        color: var(--green);
+        font-weight: 600;
+      }
+      .no {
+        color: var(--muted);
+      }
+      .partial {
+        color: var(--yellow);
+        font-weight: 600;
+      }
+
+      /* ─── Tag ─── */
+      .tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tag-ts { background: #1d4ed8; color: #bfdbfe; }
+      .tag-lint { background: #4c1d95; color: #ddd6fe; }
+      .tag-test { background: #14532d; color: #bbf7d0; }
+      .tag-ci { background: #7c2d12; color: #fed7aa; }
+      .tag-git { background: #1c1917; color: #d6d3d1; border: 1px solid #57534e; }
+      .tag-gen { background: #0c4a6e; color: #bae6fd; }
+      .tag-next { background: #0f172a; color: #94a3b8; border: 1px solid #334155; }
+      .tag-pkg { background: #365314; color: #d9f99d; }
+      .tag-ai { background: #2e1065; color: #e9d5ff; }
+      .tag-fmt { background: #1e3a5f; color: #93c5fd; }
+      .tag-sec { background: #7f1d1d; color: #fecaca; }
+      .tag-obs { background: #581c87; color: #f3e8ff; }
+      .tag-doc { background: #134e4a; color: #99f6e4; }
+      .tag-script { background: #422006; color: #fde68a; }
+      .tag-arch { background: #831843; color: #fbcfe8; }
+
+      /* ─── Trigger Flow ─── */
+      .flow-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 16px;
+      }
+      .flow-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .flow-card .trigger {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .flow-card .trigger .icon {
+        font-size: 16px;
+      }
+      .flow-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 12px;
+      }
+      .flow-step .num {
+        background: var(--surface2);
+        color: var(--muted);
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        font-weight: 700;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .flow-step code {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--cyan);
+        background: var(--surface2);
+        padding: 1px 5px;
+        border-radius: 3px;
+        display: inline-block;
+        margin-bottom: 2px;
+      }
+      .flow-step .desc {
+        color: var(--muted);
+      }
+
+      /* ─── AI Lens ─── */
+      .lens-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 14px;
+      }
+      .lens-card {
+        background: var(--surface);
+        border-left: 3px solid var(--accent);
+        border-radius: 6px;
+        padding: 14px 16px;
+      }
+      .lens-card.danger { border-left-color: var(--red); }
+      .lens-card.contract { border-left-color: var(--purple); }
+      .lens-card.human { border-left-color: var(--cyan); }
+      .lens-card h4 {
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .lens-card.danger h4 { color: var(--red); }
+      .lens-card.contract h4 { color: var(--purple); }
+      .lens-card.human h4 { color: var(--cyan); }
+      .lens-card ul {
+        list-style: none;
+        font-size: 12px;
+      }
+      .lens-card ul li {
+        padding: 3px 0 3px 14px;
+        position: relative;
+        color: var(--text);
+      }
+      .lens-card ul li::before {
+        content: "▸";
+        position: absolute;
+        left: 0;
+        color: var(--muted);
+      }
+      .lens-card ul li code {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--cyan);
+        background: var(--surface2);
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+
+      /* ─── Detail cards ─── */
+      .detail-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 20px;
+        overflow: hidden;
+      }
+      .detail-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface2);
+        flex-wrap: wrap;
+      }
+      .detail-header .filename {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 14px;
+        color: var(--cyan);
+        font-weight: 600;
+        flex: 1;
+      }
+      .detail-body {
+        padding: 16px 20px;
+      }
+      .detail-body .purpose {
+        color: var(--text);
+        font-size: 14px;
+        margin-bottom: 14px;
+        line-height: 1.7;
+      }
+      .meta-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .meta-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .meta-value {
+        font-size: 13px;
+        color: var(--text);
+      }
+      .meta-value code {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--cyan);
+        background: var(--surface2);
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+      .key-points {
+        margin-top: 12px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+      .key-points h4 {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 8px;
+      }
+      .key-points ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .key-points li {
+        font-size: 13px;
+        color: var(--text);
+        padding-left: 16px;
+        position: relative;
+      }
+      .key-points li::before {
+        content: "→";
+        position: absolute;
+        left: 0;
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .key-points li .hl {
+        color: var(--yellow);
+        font-weight: 600;
+      }
+      .key-points li .ok {
+        color: var(--green);
+        font-weight: 600;
+      }
+      .key-points li .warn {
+        color: var(--orange);
+        font-weight: 600;
+      }
+      .key-points li .bad {
+        color: var(--red);
+        font-weight: 600;
+      }
+      .key-points li code {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--cyan);
+        background: var(--surface2);
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+      .xref {
+        margin-top: 10px;
+        padding: 8px 12px;
+        background: var(--surface2);
+        border-radius: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .xref strong { color: var(--text); }
+      .xref code {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--cyan);
+        background: var(--bg);
+        padding: 1px 5px;
+        border-radius: 3px;
+      }
+
+      /* ─── Merge section ─── */
+      .merge-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        gap: 14px;
+      }
+      .merge-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .merge-card .mfile {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 12px;
+        color: var(--cyan);
+        margin-bottom: 6px;
+      }
+      .merge-card .verdict {
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .merge-card .verdict.can { color: var(--yellow); }
+      .merge-card .verdict.cant { color: var(--muted); }
+      .merge-card .reason {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .merge-card .reason code {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--cyan);
+        background: var(--surface2);
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+
+      /* ─── Timeline ─── */
+      .timeline {
+        position: relative;
+        padding-left: 28px;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 8px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: var(--border);
+      }
+      .tl-item {
+        position: relative;
+        margin-bottom: 28px;
+      }
+      .tl-item::before {
+        content: "";
+        position: absolute;
+        left: -24px;
+        top: 6px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        background: var(--bg);
+      }
+      .tl-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+      .tl-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .tl-files {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tl-file {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 11px;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        padding: 3px 8px;
+        border-radius: 4px;
+      }
+      .tl-file span {
+        color: var(--muted);
+        font-size: 10px;
+        margin-left: 4px;
+      }
+
+      /* ─── Cross-reference index ─── */
+      .xref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+        gap: 14px;
+      }
+      .xref-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+      }
+      .xref-card .src {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 12px;
+        color: var(--cyan);
+        margin-bottom: 8px;
+      }
+      .xref-card .desc {
+        font-size: 13px;
+        color: var(--text);
+        margin-bottom: 8px;
+      }
+      .xref-card .links {
+        font-size: 12px;
+      }
+      .xref-card .links a {
+        display: block;
+        padding: 2px 0;
+      }
+
+      /* ─── Footer ─── */
+      footer {
+        margin-top: 60px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>設定ファイル完全ガイド</h1>
+    <p class="subtitle">next-setting · Next.js 16.2 + React 19.2 + bulletproof-react · AI-driven harness</p>
+
+    <div class="eval-banner">
+      <div class="grade">テンプレート評価</div>
+      <div class="verdict">合格点を超えた「過剰なほど完備」レベル — 約70の設定ファイルが多層防御を構成。</div>
+      <div class="sub">補強候補は <code>FUNDING.yml</code> / Markdown lint / spell-check 程度。本気の不足は無い。</div>
+    </div>
+
+    <!-- TOC -->
+    <nav aria-label="目次">
+      <div>
+        <div class="group-label">全体俯瞰</div>
+        <a href="#overview">クイックリファレンス（全70）</a>
+        <a href="#timeline">発火タイムライン</a>
+        <a href="#trigger-flow">トリガー別フロー</a>
+        <a href="#ai-lens">AI観点レイヤー</a>
+        <a href="#merge">統合できるファイル</a>
+        <a href="#xref-index">外部ドキュメント索引</a>
+      </div>
+      <div>
+        <div class="group-label">言語・フレームワーク</div>
+        <a href="#details-ts">TypeScript</a>
+        <a href="#details-next">Next.js / ランタイム</a>
+        <a href="#details-styling">スタイル (Tailwind v4)</a>
+      </div>
+      <div>
+        <div class="group-label">コード品質</div>
+        <a href="#details-lint">ESLint / Prettier</a>
+        <a href="#details-arch">アーキ検証 (depcruise / knip / Fallow)</a>
+        <a href="#details-script">スクリプト (auth / license / arch)</a>
+      </div>
+      <div>
+        <div class="group-label">テスト・観測</div>
+        <a href="#details-test-unit">単体 (Vitest)</a>
+        <a href="#details-test-e2e">E2E / VRT (Playwright)</a>
+        <a href="#details-storybook">Storybook / a11y</a>
+        <a href="#details-perf">バンドル予算 / Lighthouse</a>
+        <a href="#details-obs">Sentry / instrumentation</a>
+      </div>
+      <div>
+        <div class="group-label">セキュリティ・サプライチェーン</div>
+        <a href="#details-sec">CSP / proxy / auth (実装)</a>
+        <a href="#details-supply">pnpm 強化 / SBOM / CodeQL / Scorecard</a>
+      </div>
+      <div>
+        <div class="group-label">Git・PR・Release</div>
+        <a href="#details-git">Husky / lint-staged / commitlint</a>
+        <a href="#details-release">release-please / PR title / 自動 merge</a>
+        <a href="#details-meta">CODEOWNERS / SECURITY / Templates</a>
+      </div>
+      <div>
+        <div class="group-label">CI / GitHub</div>
+        <a href="#details-ci">Workflows × 11</a>
+        <a href="#details-repo-settings">Repo settings as code</a>
+      </div>
+      <div>
+        <div class="group-label">生成・AI</div>
+        <a href="#details-gen">Plop / 雛形</a>
+        <a href="#details-ai">.claude/ / MCP / Test Agents</a>
+      </div>
+      <div>
+        <div class="group-label">環境</div>
+        <a href="#details-env">Node / pnpm / editor</a>
+        <a href="#details-docs">ドキュメント群</a>
+      </div>
+    </nav>
+
+    <!-- ── 1. QUICK REF ── -->
+    <section id="overview">
+      <div class="section-label">クイックリファレンス — 全設定ファイル一覧（約70件）</div>
+      <p class="section-lead">
+        Cmd/Ctrl+F で目的のファイル名を検索。各行は「いつ発火し、何を統合可能か」だけを示す要約。
+        詳細は下部の各カテゴリセクションへ。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ファイル</th>
+              <th>カテゴリ</th>
+              <th>一言説明</th>
+              <th>発火タイミング</th>
+              <th>統合可否</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 言語/フレームワーク -->
+            <tr><td class="file">tsconfig.json</td><td><span class="tag tag-ts">TS</span></td><td>型チェック設定。strict + noUncheckedIndexedAccess + paths</td><td>保存時 / typecheck / build</td><td class="no">不可</td></tr>
+            <tr><td class="file">next-env.d.ts</td><td><span class="tag tag-next">Next</span></td><td>Next.js が自動生成する型参照。編集禁止</td><td>next dev / build</td><td class="no">不可</td></tr>
+            <tr><td class="file">next.config.ts</td><td><span class="tag tag-next">Next</span></td><td>Next 本体 + 本番ビルド guard + Sentry wrap + bundle analyzer</td><td>dev / build / start</td><td class="no">不可</td></tr>
+            <tr><td class="file">postcss.config.mjs</td><td><span class="tag tag-fmt">CSS</span></td><td>PostCSS → @tailwindcss/postcss のみ</td><td>build / dev</td><td class="no">不可</td></tr>
+            <tr><td class="file">instrumentation.ts</td><td><span class="tag tag-obs">Obs</span></td><td>Sentry 起動 hook (Node / Edge を runtime で分岐)</td><td>server start</td><td class="no">不可</td></tr>
+            <tr><td class="file">instrumentation-client.ts</td><td><span class="tag tag-obs">Obs</span></td><td>ブラウザ側 Sentry init + redact</td><td>hydration</td><td class="no">不可</td></tr>
+            <tr><td class="file">sentry.server.config.ts</td><td><span class="tag tag-obs">Obs</span></td><td>Node ランタイム用 Sentry init</td><td>register() 経由</td><td class="no">不可</td></tr>
+            <tr><td class="file">sentry.edge.config.ts</td><td><span class="tag tag-obs">Obs</span></td><td>Edge ランタイム用 Sentry init</td><td>register() 経由</td><td class="no">不可</td></tr>
+
+            <!-- Lint / Format -->
+            <tr><td class="file">eslint.config.mjs</td><td><span class="tag tag-lint">Lint</span></td><td>Flat config。boundaries + 型情報 + 命名 + import 制限</td><td>保存時 / pre-commit / CI</td><td class="no">不可</td></tr>
+            <tr><td class="file">.prettierrc.json</td><td><span class="tag tag-fmt">Format</span></td><td>Prettier ルール + tailwind plugin</td><td>保存時 / hook / CI</td><td class="partial">可 (package.json)</td></tr>
+            <tr><td class="file">.prettierignore</td><td><span class="tag tag-fmt">Format</span></td><td>Prettier の除外パターン</td><td>format 実行時</td><td class="no">不可</td></tr>
+
+            <!-- Architecture / Quality -->
+            <tr><td class="file">.dependency-cruiser.cjs</td><td><span class="tag tag-arch">Arch</span></td><td>アーキ境界 / 循環依存検出 (ESLint boundaries の belt-and-suspenders)</td><td>pnpm arch / CI</td><td class="no">不可</td></tr>
+            <tr><td class="file">knip.json</td><td><span class="tag tag-arch">Arch</span></td><td>未使用ファイル / export / dep を検出</td><td>pnpm knip / CI</td><td class="partial">可 (package.json)</td></tr>
+            <tr><td class="file">.fallowrc.json</td><td><span class="tag tag-arch">Arch</span></td><td>Fallow (重複コード / 複雑度 / 変更差分監査) のベースライン参照</td><td>pnpm audit:code / CI</td><td class="no">不可</td></tr>
+            <tr><td class="file">.fallow-baselines/*.json</td><td><span class="tag tag-arch">Arch</span></td><td>Fallow 検出のスナップショット (機械生成 / コミット対象)</td><td>fallow audit 実行時</td><td class="no">不可</td></tr>
+
+            <!-- Tests -->
+            <tr><td class="file">vitest.config.ts</td><td><span class="tag tag-test">Unit</span></td><td>jsdom + coverage 60% gate + paths 解決</td><td>pnpm test / CI</td><td class="partial">可 (vite.config)</td></tr>
+            <tr><td class="file">playwright.config.ts</td><td><span class="tag tag-test">E2E</span></td><td>E2E + VRT (toHaveScreenshot) + CI で next start に当てる</td><td>pnpm test:e2e / CI</td><td class="no">不可</td></tr>
+            <tr><td class="file">.storybook/main.ts</td><td><span class="tag tag-test">SB</span></td><td>Storybook 10 + @storybook/nextjs-vite + a11y addon</td><td>storybook / build-storybook</td><td class="no">不可</td></tr>
+            <tr><td class="file">.storybook/preview.ts</td><td><span class="tag tag-test">SB</span></td><td>globals.css import + a11y addon parameters</td><td>Storybook 起動時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.storybook/test-runner.ts</td><td><span class="tag tag-test">SB</span></td><td>test-storybook の axe-playwright 連携</td><td>pnpm test-storybook / CI</td><td class="no">不可</td></tr>
+
+            <!-- Perf / Budget -->
+            <tr><td class="file">.size-limit.json</td><td><span class="tag tag-test">Perf</span></td><td>バンドル予算 3 種を CI 強制</td><td>pnpm size / CI build</td><td class="no">不可</td></tr>
+            <tr><td class="file">.lighthouserc.json</td><td><span class="tag tag-test">Perf</span></td><td>Lighthouse CI のしきい値 (perf 0.85 / a11y 0.95 等)</td><td>CI lighthouse job</td><td class="no">不可</td></tr>
+
+            <!-- Git / Commit -->
+            <tr><td class="file">commitlint.config.mjs</td><td><span class="tag tag-git">Git</span></td><td>Conventional Commits 強制 (type-enum)</td><td>commit-msg hook / CI</td><td class="partial">可 (package.json)</td></tr>
+            <tr><td class="file">.husky/pre-commit</td><td><span class="tag tag-git">Git</span></td><td>lint-staged + gitleaks (任意)</td><td>git commit 直前</td><td class="no">不可</td></tr>
+            <tr><td class="file">.husky/commit-msg</td><td><span class="tag tag-git">Git</span></td><td>commitlint --edit</td><td>git commit メッセージ確定時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.husky/pre-push</td><td><span class="tag tag-git">Git</span></td><td>pnpm verify:fast</td><td>git push 直前</td><td class="no">不可</td></tr>
+
+            <!-- Generators -->
+            <tr><td class="file">plopfile.mjs</td><td><span class="tag tag-gen">Gen</span></td><td>feature / route-segment / component 雛形</td><td>pnpm generate</td><td class="no">不可</td></tr>
+            <tr><td class="file">plop-templates/**</td><td><span class="tag tag-gen">Gen</span></td><td>Handlebars テンプレ群</td><td>plop 経由</td><td class="no">不可</td></tr>
+
+            <!-- AI -->
+            <tr><td class="file">.claude/settings.json</td><td><span class="tag tag-ai">AI</span></td><td>Claude Code hooks (PreToolUse guard / PostToolUse fix / Stop verify) + 許可コマンド</td><td>Claude のツール呼び出し時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.claude/settings.local.json</td><td><span class="tag tag-ai">AI</span></td><td>個人ローカル設定 (MCP の無効化リスト等)</td><td>Claude 起動時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.claude/agents/*.md</td><td><span class="tag tag-ai">AI</span></td><td>Playwright Test Agents (planner / generator / healer)</td><td>/agents 呼び出し時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.claude/prompts/*.md</td><td><span class="tag tag-ai">AI</span></td><td>テストエージェントへの短縮プロンプト</td><td>/prompts 呼び出し時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.mcp.json</td><td><span class="tag tag-ai">AI</span></td><td>MCP サーバー登録 (playwright-test を headless 起動)</td><td>Claude 起動時</td><td class="no">不可</td></tr>
+
+            <!-- Scripts -->
+            <tr><td class="file">scripts/check-server-action-auth.mjs</td><td><span class="tag tag-script">Script</span></td><td>Server Action / mutation Route の requireAuth() 漏れ検出</td><td>pnpm check:auth / verify(:fast) / CI</td><td class="no">不可</td></tr>
+            <tr><td class="file">scripts/check-licenses.mjs</td><td><span class="tag tag-script">Script</span></td><td>prod deps の SPDX を許可リストと突合 (GPL/AGPL/SSPL block)</td><td>pnpm check:licenses / CI</td><td class="no">不可</td></tr>
+            <tr><td class="file">scripts/gen-architecture-md.mjs</td><td><span class="tag tag-script">Script</span></td><td>docs/architecture.md の Mermaid block 再生成</td><td>pnpm arch:graph:md (手動)</td><td class="no">不可</td></tr>
+            <tr><td class="file">scripts/claude-pretooluse-guard.sh</td><td><span class="tag tag-script">Script</span></td><td>Claude の破壊的コマンド (rm -rf / force push / .env / publish) を block</td><td>Claude PreToolUse hook</td><td class="no">不可</td></tr>
+
+            <!-- CI -->
+            <tr><td class="file">.github/workflows/ci.yml</td><td><span class="tag tag-ci">CI</span></td><td>validate + security + build + e2e×4 + e2e-report + storybook</td><td>push / PR to main</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/codeql.yml</td><td><span class="tag tag-ci">CI</span></td><td>SAST (security-extended queries)</td><td>push / PR / 週次</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/scorecard.yml</td><td><span class="tag tag-ci">CI</span></td><td>OSSF Scorecard 評価 → Security タブ</td><td>週次 / main push</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/dependency-review.yml</td><td><span class="tag tag-ci">CI</span></td><td>PR で新規依存の脆弱性 / ライセンスをチェック</td><td>PR open</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/dependabot-auto-merge.yml</td><td><span class="tag tag-ci">CI</span></td><td>Dependabot の patch/minor を自動 approve + auto-merge</td><td>Dependabot PR</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/lighthouse.yml</td><td><span class="tag tag-ci">CI</span></td><td>Lighthouse CI (perf / a11y / best-practices gate)</td><td>PR / push</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/pr-title.yml</td><td><span class="tag tag-ci">CI</span></td><td>PR タイトルが Conventional Commits か検査</td><td>PR open / edit</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/release-please.yml</td><td><span class="tag tag-ci">CI</span></td><td>Release PR 自動生成 + tag + GitHub Release 公開</td><td>main push</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/sbom.yml</td><td><span class="tag tag-ci">CI</span></td><td>CycloneDX SBOM 生成 (artifact + release asset)</td><td>main push / tag</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/actionlint.yml</td><td><span class="tag tag-ci">CI</span></td><td>workflow YAML 自体の lint + shellcheck</td><td>workflow 変更時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/workflows/vrt-baselines.yml</td><td><span class="tag tag-ci">CI</span></td><td>VRT baseline を Linux 環境で再生成 (手動)</td><td>workflow_dispatch</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/dependabot.yml</td><td><span class="tag tag-ci">CI</span></td><td>npm + github-actions の自動更新 + group 化</td><td>週次 (Asia/Tokyo)</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/settings.yml</td><td><span class="tag tag-ci">CI</span></td><td>branch protection / repo 設定を declarative 化 (Probot/settings)</td><td>main push (app 経由)</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/release-please-config.json</td><td><span class="tag tag-ci">CI</span></td><td>release-please の changelog セクション定義</td><td>release-please.yml 経由</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/.release-please-manifest.json</td><td><span class="tag tag-ci">CI</span></td><td>現在の release 版数を追跡</td><td>release-please.yml 経由</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/CODEOWNERS</td><td><span class="tag tag-ci">CI</span></td><td>レイヤー別の自動レビュアー指定</td><td>PR open</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/SECURITY.md</td><td><span class="tag tag-doc">Doc</span></td><td>脆弱性報告 SOP + Response SLA</td><td>Security タブから参照</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/PULL_REQUEST_TEMPLATE.md</td><td><span class="tag tag-doc">Doc</span></td><td>PR 本文の必須項目チェックリスト</td><td>PR open 時</td><td class="no">不可</td></tr>
+            <tr><td class="file">.github/ISSUE_TEMPLATE/*.md</td><td><span class="tag tag-doc">Doc</span></td><td>bug / feature テンプレ</td><td>Issue 作成時</td><td class="no">不可</td></tr>
+
+            <!-- Editor / Env -->
+            <tr><td class="file">.editorconfig</td><td><span class="tag tag-fmt">Editor</span></td><td>インデント / 改行 / 文字コード統一</td><td>ファイル開いたとき</td><td class="no">不可</td></tr>
+            <tr><td class="file">.vscode/settings.json</td><td><span class="tag tag-fmt">Editor</span></td><td>VSCode の format on save / ESLint flat 有効化等</td><td>workspace open</td><td class="no">不可</td></tr>
+            <tr><td class="file">.vscode/extensions.json</td><td><span class="tag tag-fmt">Editor</span></td><td>推奨拡張 (ESLint / Prettier / Tailwind / Vitest / Playwright)</td><td>workspace open</td><td class="no">不可</td></tr>
+            <tr><td class="file">.devcontainer/devcontainer.json</td><td><span class="tag tag-pkg">Env</span></td><td>Codespaces / Dev Container 定義 (digest pin)</td><td>container create</td><td class="no">不可</td></tr>
+            <tr><td class="file">.nvmrc</td><td><span class="tag tag-pkg">Env</span></td><td>Node 22.22.3 固定</td><td>nvm use / CI</td><td class="partial">可 (.node-version)</td></tr>
+            <tr><td class="file">.npmrc</td><td><span class="tag tag-pkg">pnpm</span></td><td>engine-strict + supply-chain hardening</td><td>pnpm install 等</td><td class="no">不可</td></tr>
+            <tr><td class="file">pnpm-workspace.yaml</td><td><span class="tag tag-pkg">pnpm</span></td><td>allowBuilds (postinstall 許可リスト) + overrides</td><td>pnpm install</td><td class="no">不可</td></tr>
+            <tr><td class="file">package.json</td><td><span class="tag tag-pkg">Pkg</span></td><td>scripts + engines + lint-staged + msw + deps</td><td>常時</td><td class="no">不可</td></tr>
+            <tr><td class="file">pnpm-lock.yaml</td><td><span class="tag tag-pkg">Pkg</span></td><td>依存解決のロック (frozen-lockfile で CI 検証)</td><td>pnpm install</td><td class="no">不可</td></tr>
+            <tr><td class="file">.env.example</td><td><span class="tag tag-pkg">Env</span></td><td>必要な env var の placeholder + IdP サンプル</td><td>手動 cp → .env.local</td><td class="no">不可</td></tr>
+            <tr><td class="file">.gitignore</td><td><span class="tag tag-git">Git</span></td><td>ビルド成果物 / env / 生成物の除外</td><td>git add</td><td class="no">不可</td></tr>
+            <tr><td class="file">.gitattributes</td><td><span class="tag tag-git">Git</span></td><td>改行統一 / バイナリ宣言 / VRT baseline 保護 / lockfile diff 抑制</td><td>git checkout / diff</td><td class="no">不可</td></tr>
+            <tr><td class="file">public/.well-known/security.txt</td><td><span class="tag tag-sec">Sec</span></td><td>脆弱性報告窓口の宣言</td><td>外部から参照</td><td class="no">不可</td></tr>
+
+            <!-- Docs -->
+            <tr><td class="file">CLAUDE.md</td><td><span class="tag tag-doc">Doc</span></td><td>AGENTS.md を参照するだけのスタブ</td><td>Claude 起動時</td><td class="no">不可</td></tr>
+            <tr><td class="file">AGENTS.md</td><td><span class="tag tag-doc">Doc</span></td><td>AI / 人間共通の判断系契約 (35KB)</td><td>Claude / 人間レビュー</td><td class="no">不可</td></tr>
+            <tr><td class="file">README.md</td><td><span class="tag tag-doc">Doc</span></td><td>セットアップ手順 / 全体概観</td><td>人間が読む</td><td class="no">不可</td></tr>
+            <tr><td class="file">CONTRIBUTING.md</td><td><span class="tag tag-doc">Doc</span></td><td>貢献者向けワークフロー / コミット規約</td><td>人間が読む</td><td class="no">不可</td></tr>
+            <tr><td class="file">docs/architecture.md</td><td><span class="tag tag-doc">Doc</span></td><td>Mermaid 依存図 (自動生成) + 規約サマリ</td><td>人間 / AI が読む</td><td class="no">不可</td></tr>
+            <tr><td class="file">docs/runbook.md</td><td><span class="tag tag-doc">Doc</span></td><td>インシデント対応手順 + ダッシュボード URL</td><td>事故時に読む</td><td class="no">不可</td></tr>
+            <tr><td class="file">docs/template-checklist.md</td><td><span class="tag tag-doc">Doc</span></td><td>テンプレ採用後の TODO リスト</td><td>clone 直後</td><td class="no">不可</td></tr>
+            <tr><td class="file">docs/claude-config-guide.html</td><td><span class="tag tag-doc">Doc</span></td><td>このドキュメント自体</td><td>ブラウザで開く</td><td class="no">不可</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── 2. TIMELINE ── -->
+    <section id="timeline">
+      <div class="section-label">発火タイムライン — コード変更からリリースまで</div>
+      <p class="section-lead">
+        各イベントで実際に走る設定ファイルを時系列に並べたもの。
+        「いま自分が何のレイヤーを動かしているのか」を把握するのに使う。
+      </p>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-label">📝 エディタでファイルを開く / 編集する</div>
+          <div class="tl-sub">VSCode / Cursor / IntelliJ などが読む静的設定</div>
+          <div class="tl-files">
+            <span class="tl-file">.editorconfig <span>インデント・改行</span></span>
+            <span class="tl-file">.vscode/settings.json <span>format on save / ESLint flat</span></span>
+            <span class="tl-file">.vscode/extensions.json <span>推奨拡張提示</span></span>
+            <span class="tl-file">tsconfig.json <span>型チェック (LSP)</span></span>
+            <span class="tl-file">eslint.config.mjs <span>ESLint 警告 (リアルタイム)</span></span>
+            <span class="tl-file">.prettierrc.json <span>フォーマット (保存時)</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🤖 Claude Code が Bash / Write / Edit を実行する直前</div>
+          <div class="tl-sub">PreToolUse hook が破壊的操作を検査</div>
+          <div class="tl-files">
+            <span class="tl-file">.claude/settings.json <span>PreToolUse matcher</span></span>
+            <span class="tl-file">scripts/claude-pretooluse-guard.sh <span>rm -rf / force push / .env / publish を block</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🤖 Claude Code が Write / Edit を完了した直後</div>
+          <div class="tl-sub">PostToolUse hook が自動整形 + ESLint --fix</div>
+          <div class="tl-files">
+            <span class="tl-file">.claude/settings.json <span>PostToolUse matcher</span></span>
+            <span class="tl-file">.prettierrc.json <span>prettier --write</span></span>
+            <span class="tl-file">eslint.config.mjs <span>eslint --fix (stderr → Claude 次ターン)</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🛑 Claude Code が作業を完了 (Stop) する瞬間</div>
+          <div class="tl-sub">Stop hook が verify:fast を強制実行 (失敗で再作業要求)</div>
+          <div class="tl-files">
+            <span class="tl-file">.claude/settings.json <span>Stop matcher + CLAUDE_STOP_HOOK_ACTIVE で再帰防止</span></span>
+            <span class="tl-file">tsconfig.json <span>typecheck</span></span>
+            <span class="tl-file">eslint.config.mjs <span>lint</span></span>
+            <span class="tl-file">.dependency-cruiser.cjs <span>arch</span></span>
+            <span class="tl-file">scripts/check-server-action-auth.mjs <span>check:auth</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🔧 pnpm generate を実行</div>
+          <div class="tl-sub">手書きを避けて命名・構造を揃える</div>
+          <div class="tl-files">
+            <span class="tl-file">plopfile.mjs <span>generator 定義</span></span>
+            <span class="tl-file">plop-templates/** <span>Handlebars テンプレ</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">📦 git commit を実行</div>
+          <div class="tl-sub">pre-commit → commit-msg の順に2段階で検査</div>
+          <div class="tl-files">
+            <span class="tl-file">.husky/pre-commit <span>lint-staged + gitleaks</span></span>
+            <span class="tl-file">eslint.config.mjs <span>staged のみ --fix</span></span>
+            <span class="tl-file">.prettierrc.json <span>staged のみ --write</span></span>
+            <span class="tl-file">.husky/commit-msg <span>commitlint --edit</span></span>
+            <span class="tl-file">commitlint.config.mjs <span>feat: / fix: 等</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🚀 git push を実行</div>
+          <div class="tl-sub">pre-push で verify:fast (typecheck + lint + arch + check:auth)</div>
+          <div class="tl-files">
+            <span class="tl-file">.husky/pre-push <span>verify:fast 起動</span></span>
+            <span class="tl-file">tsconfig.json <span>tsc --noEmit</span></span>
+            <span class="tl-file">eslint.config.mjs <span>lint</span></span>
+            <span class="tl-file">.dependency-cruiser.cjs <span>arch</span></span>
+            <span class="tl-file">scripts/check-server-action-auth.mjs <span>check:auth</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🔁 PR を GitHub に open / sync</div>
+          <div class="tl-sub">複数 workflow が並列起動</div>
+          <div class="tl-files">
+            <span class="tl-file">.github/workflows/ci.yml <span>validate / security / build / e2e×4 / e2e-report / storybook</span></span>
+            <span class="tl-file">.github/workflows/codeql.yml <span>SAST</span></span>
+            <span class="tl-file">.github/workflows/dependency-review.yml <span>diff の脆弱性 / license</span></span>
+            <span class="tl-file">.github/workflows/lighthouse.yml <span>perf / a11y</span></span>
+            <span class="tl-file">.github/workflows/pr-title.yml <span>PR タイトル lint</span></span>
+            <span class="tl-file">.github/workflows/actionlint.yml <span>workflow YAML 変更時のみ</span></span>
+            <span class="tl-file">.github/settings.yml <span>必須 status checks を branch protection に展開</span></span>
+            <span class="tl-file">.github/CODEOWNERS <span>レビュアー自動アサイン</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">✅ PR merge (squash) — main 更新</div>
+          <div class="tl-sub">release-please / SBOM / Scorecard / CodeQL がトリガー</div>
+          <div class="tl-files">
+            <span class="tl-file">.github/workflows/release-please.yml <span>Release PR 更新 or 公開</span></span>
+            <span class="tl-file">.github/release-please-config.json <span>changelog 分類</span></span>
+            <span class="tl-file">.github/workflows/sbom.yml <span>CycloneDX 生成</span></span>
+            <span class="tl-file">.github/workflows/codeql.yml <span>SAST 再評価</span></span>
+            <span class="tl-file">.github/workflows/scorecard.yml <span>OSSF スコア再計算</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🏷️ Release PR が merge される</div>
+          <div class="tl-sub">tag + GitHub Release が公開される</div>
+          <div class="tl-files">
+            <span class="tl-file">.github/workflows/release-please.yml <span>tag push + Release 公開</span></span>
+            <span class="tl-file">.github/workflows/sbom.yml <span>release asset として SBOM 添付</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">📅 週次 (Mon 09:00 JST)</div>
+          <div class="tl-files">
+            <span class="tl-file">.github/dependabot.yml <span>npm + github-actions PR を group 化して投げる</span></span>
+            <span class="tl-file">.github/workflows/dependabot-auto-merge.yml <span>patch/minor を自動 approve + auto-merge</span></span>
+            <span class="tl-file">.github/workflows/codeql.yml <span>full scan</span></span>
+            <span class="tl-file">.github/workflows/scorecard.yml <span>OSSF 再評価</span></span>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-label">🚨 インシデント発生時</div>
+          <div class="tl-sub">人間が runbook を引いて対応</div>
+          <div class="tl-files">
+            <span class="tl-file">docs/runbook.md <span>ダッシュボード URL / 復旧手順</span></span>
+            <span class="tl-file">.github/SECURITY.md <span>脆弱性報告ルート</span></span>
+            <span class="tl-file">public/.well-known/security.txt <span>外部からの報告先</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 3. TRIGGER FLOW ── -->
+    <section id="trigger-flow">
+      <div class="section-label">トリガー別フロー — コマンド → 設定ファイル → 処理内容</div>
+      <p class="section-lead">
+        よく使う pnpm スクリプトが、内部で何の設定を読んでいるかの内訳。
+      </p>
+      <div class="flow-grid">
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">⚡</span>pnpm dev / build / start</div>
+          <div class="flow-step"><div class="num">1</div><div><code>next.config.ts</code><div class="desc">phase 判定 + Sentry wrap + bundle analyzer + 本番 guard</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>tsconfig.json</code><div class="desc">型チェック + paths</div></div></div>
+          <div class="flow-step"><div class="num">3</div><div><code>postcss.config.mjs</code><div class="desc">@tailwindcss/postcss</div></div></div>
+          <div class="flow-step"><div class="num">4</div><div><code>instrumentation.ts</code><div class="desc">Sentry runtime 分岐 init</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🔍</span>pnpm lint</div>
+          <div class="flow-step"><div class="num">1</div><div><code>eslint.config.mjs</code><div class="desc">flat config (boundaries / 型情報 / 命名 / import 制限)</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>tsconfig.json</code><div class="desc">parserOptions.project 経由で型情報 lint</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🎨</span>pnpm format / format:check</div>
+          <div class="flow-step"><div class="num">1</div><div><code>.prettierrc.json</code><div class="desc">tailwind plugin 込みのフォーマット</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>.prettierignore</code><div class="desc">.fallow-baselines / 生成物 等を除外</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🏛</span>pnpm arch / arch:graph</div>
+          <div class="flow-step"><div class="num">1</div><div><code>.dependency-cruiser.cjs</code><div class="desc">forbidden ルール群 (boundaries の二重壁)</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>tsconfig.json</code><div class="desc">paths 解決</div></div></div>
+          <div class="flow-step"><div class="num">3</div><div><code>scripts/gen-architecture-md.mjs</code><div class="desc">arch:graph:md なら docs/architecture.md の Mermaid を更新</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🗑</span>pnpm knip</div>
+          <div class="flow-step"><div class="num">1</div><div><code>knip.json</code><div class="desc">entry + project + ignore + next plugin</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><span class="desc">未到達 export / file / dep を列挙</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🦊</span>pnpm audit:code (Fallow)</div>
+          <div class="flow-step"><div class="num">1</div><div><code>.fallowrc.json</code><div class="desc">3 種の baseline ファイルを参照</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>.fallow-baselines/*.json</code><div class="desc">既知の重複 / 複雑度 / dead code を許容</div></div></div>
+          <div class="flow-step"><div class="num">3</div><div><span class="desc">差分が増えれば fail</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🔐</span>pnpm check:auth</div>
+          <div class="flow-step"><div class="num">1</div><div><code>scripts/check-server-action-auth.mjs</code><div class="desc">"use server" / app/api/route.ts (mutation) を walk</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><span class="desc">requireAuth / requireRole 未呼びを fail (// auth:public で escape)</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">⚖️</span>pnpm check:licenses</div>
+          <div class="flow-step"><div class="num">1</div><div><code>scripts/check-licenses.mjs</code><div class="desc">pnpm licenses list --prod --json を読む</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><span class="desc">GPL/AGPL/SSPL/CC-NC/UNLICENSED を block</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🧪</span>pnpm test / test:run / test:coverage</div>
+          <div class="flow-step"><div class="num">1</div><div><code>vitest.config.ts</code><div class="desc">jsdom + paths + coverage 60% gate</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>src/testing/setup.ts</code><div class="desc">jest-dom マッチャー</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🌐</span>pnpm test:e2e / smoke</div>
+          <div class="flow-step"><div class="num">1</div><div><code>playwright.config.ts</code><div class="desc">ローカルは next dev / CI は next start</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><span class="desc">smoke は --grep @smoke で抽出</span></div></div>
+          <div class="flow-step"><div class="num">3</div><div><span class="desc">VRT (toHaveScreenshot) は maxDiffPixelRatio 0.02 まで許容</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">📖</span>pnpm storybook / build-storybook / test-storybook</div>
+          <div class="flow-step"><div class="num">1</div><div><code>.storybook/main.ts</code><div class="desc">nextjs-vite framework + a11y addon</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>.storybook/preview.ts</code><div class="desc">globals.css + a11y parameters</div></div></div>
+          <div class="flow-step"><div class="num">3</div><div><code>.storybook/test-runner.ts</code><div class="desc">test-storybook で axe-playwright 検査</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">📦</span>pnpm size / analyze</div>
+          <div class="flow-step"><div class="num">1</div><div><code>.size-limit.json</code><div class="desc">3 種のバンドル予算をしきい値判定</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>next.config.ts</code><div class="desc">ANALYZE=true で @next/bundle-analyzer wrap</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">✏️</span>pnpm generate</div>
+          <div class="flow-step"><div class="num">1</div><div><code>plopfile.mjs</code><div class="desc">feature / route-segment / component</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>plop-templates/**/*.hbs</code><div class="desc">Handlebars テンプレ展開</div></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">✅</span>pnpm verify (完了報告前)</div>
+          <div class="flow-step"><div class="num">1</div><div><span class="desc">typecheck + lint + format:check + arch</span></div></div>
+          <div class="flow-step"><div class="num">2</div><div><span class="desc">knip + audit:code + check:auth + check:licenses</span></div></div>
+          <div class="flow-step"><div class="num">3</div><div><span class="desc">test:run + build-storybook + test-storybook</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">⚡</span>pnpm verify:fast (反復用)</div>
+          <div class="flow-step"><div class="num">1</div><div><span class="desc">typecheck + lint + arch + check:auth (~15-30s)</span></div></div>
+          <div class="flow-step"><div class="num">2</div><div><span class="desc">Stop hook / pre-push で起動</span></div></div>
+        </div>
+
+        <div class="flow-card">
+          <div class="trigger"><span class="icon">🤖</span>Claude Code Hook (PreToolUse / PostToolUse / Stop)</div>
+          <div class="flow-step"><div class="num">1</div><div><code>.claude/settings.json</code><div class="desc">matcher で対象ツールを判定</div></div></div>
+          <div class="flow-step"><div class="num">2</div><div><code>scripts/claude-pretooluse-guard.sh</code><div class="desc">Pre: 破壊コマンド block</div></div></div>
+          <div class="flow-step"><div class="num">3</div><div><span class="desc">Post: prettier + eslint --fix を該当ファイルに</span></div></div>
+          <div class="flow-step"><div class="num">4</div><div><span class="desc">Stop: verify:fast → exit 2 で再作業強制</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 4. AI LENS ── -->
+    <section id="ai-lens">
+      <div class="section-label">AI 観点レイヤー — 設定を「誰のため」に分類</div>
+      <p class="section-lead">
+        テンプレ全体を「AI が事故りやすい所」「AI に守らせたい契約」「人間専用」の 3 視点で再分類。
+        ハーネスとしてのテンプレ理解に直結する。
+      </p>
+      <div class="lens-grid">
+        <div class="lens-card danger">
+          <h4>🔥 AI が事故りやすい — 機械強制で塞いでいる</h4>
+          <ul>
+            <li><code>scripts/claude-pretooluse-guard.sh</code> rm -rf / force push / .env / publish を Claude の手から事前に取り上げる</li>
+            <li><code>.husky/pre-commit</code> gitleaks で .env の誤コミットを最終防衛</li>
+            <li><code>scripts/check-server-action-auth.mjs</code> AI が requireAuth() を忘れた Server Action を CI で fail</li>
+            <li><code>eslint.config.mjs</code> features 間 import / TanStack persist client / 素の fetch を error</li>
+            <li><code>.dependency-cruiser.cjs</code> ESLint の boundaries と二重壁。AI が片方を緩めても残る</li>
+            <li><code>next.config.ts</code> Upstash / AUTH_* env 無しの本番 build を throw — AI が「とりあえず deploy」を試せない</li>
+            <li><code>scripts/check-licenses.mjs</code> AI が「便利そう」と入れた GPL を CI で block</li>
+            <li><code>.npmrc</code> + <code>pnpm-workspace.yaml</code> allowBuilds 未登録の postinstall を実行させない</li>
+          </ul>
+        </div>
+
+        <div class="lens-card contract">
+          <h4>📜 AI に守らせたい契約 — 読ませる前提のドキュメント</h4>
+          <ul>
+            <li><code>CLAUDE.md</code> → <code>AGENTS.md</code> 全 14 章。Next 16 の差分 / bulletproof-react / TanStack 事故ポイント / 認可 / CSP 等</li>
+            <li><code>docs/architecture.md</code> Mermaid 自動生成。AI が今の依存図を眺められる</li>
+            <li><code>docs/runbook.md</code> インシデント対応手順。runbook 無しで「対応して」と投げない（AGENTS.md §11）</li>
+            <li><code>docs/template-checklist.md</code> 採用直後の TODO</li>
+            <li><code>plop-templates/**</code> 雛形そのものが契約 — Server Action の認可 / 検証 / 観測の順序を強制</li>
+            <li><code>.claude/agents/*.md</code> Playwright Test Agents の役割 / 出力形式を固定</li>
+            <li><code>.env.example</code> IdP ごとの env var サンプルを直書きで提示</li>
+          </ul>
+        </div>
+
+        <div class="lens-card human">
+          <h4>👤 人間専用 — AI が触らない / 触れない領域</h4>
+          <ul>
+            <li><code>.github/settings.yml</code> branch protection を AI が緩めようとしても Probot/settings 経由でしか反映されない</li>
+            <li><code>.github/CODEOWNERS</code> 自動アサインされた人間レビュアーの判断は最終ゲート</li>
+            <li><code>.github/SECURITY.md</code> + <code>public/.well-known/security.txt</code> 外部からの報告窓口</li>
+            <li><code>docs/runbook.md</code> の TODO(infra) 部分 — クラウド契約や Slack URL など人間が埋める</li>
+            <li><code>.devcontainer/devcontainer.json</code> Codespaces 起動環境 — 改変は組織判断</li>
+            <li><code>.vscode/*</code> 個人エディタ設定 — AI が変える必要なし</li>
+            <li><code>.fallow-baselines/*.json</code> 機械生成だが「許容する dead code」の判断は人間 (review で見る)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 5. DETAILS ── -->
+
+    <!-- TypeScript -->
+    <section id="details-ts">
+      <div class="section-label">TypeScript</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">tsconfig.json</span><span class="tag tag-ts">TS</span></div>
+        <div class="detail-body">
+          <p class="purpose">TypeScript コンパイラの中央設定。ESLint / Vitest / dependency-cruiser / Next.js すべてが参照する。</p>
+          <div class="meta-row">
+            <div class="meta-item"><div class="meta-label">呼ばれる場所</div><div class="meta-value">エディタ LSP / <code>tsc --noEmit</code> / <code>next build</code> / Vitest / depcruise</div></div>
+            <div class="meta-item"><div class="meta-label">コマンド</div><div class="meta-value"><code>pnpm typecheck</code></div></div>
+            <div class="meta-item"><div class="meta-label">統合可否</div><div class="meta-value">不可</div></div>
+          </div>
+          <div class="key-points">
+            <h4>重要ポイント</h4>
+            <ul>
+              <li><span class="hl">strict: true</span> — 7 つの厳格フラグを一括有効化</li>
+              <li><span class="hl">noUncheckedIndexedAccess</span> — array[0] に undefined が乗る。AI が安易な添字アクセスをしなくなる</li>
+              <li><span class="hl">noImplicitOverride</span> — クラス継承で override 強制</li>
+              <li><span class="hl">forceConsistentCasingInFileNames</span> — macOS のケース非感度 FS でも厳密扱い</li>
+              <li>paths: <code>@/*</code> / <code>@/app/*</code> / <code>@/shared/*</code> / <code>@/features/*</code> / <code>@/testing/*</code> の 5 本のみ</li>
+              <li><span class="ok">verbatimModuleSyntax: false</span> — Next との互換性のため off</li>
+              <li>include に <code>.next/types/**</code> / <code>.next/dev/types/**</code> を含めて typedRoutes 型を解決</li>
+            </ul>
+          </div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §1</code> Next.js 差分 / <code>eslint.config.mjs</code> の parserOptions.project / <code>vitest.config.ts</code> の vite-tsconfig-paths</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">next-env.d.ts</span><span class="tag tag-next">Next</span></div>
+        <div class="detail-body">
+          <p class="purpose">Next.js が自動生成する型参照ファイル。<strong>編集禁止</strong>。<code>.gitignore</code> 対象だが <code>tsconfig.json</code> の include に必須。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Next.js -->
+    <section id="details-next">
+      <div class="section-label">Next.js / ランタイム</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">next.config.ts</span><span class="tag tag-next">Next</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            Next 本体の挙動 + 静的セキュリティヘッダ + Sentry wrap + bundle analyzer + <strong>本番ビルドの env guard</strong>。
+            CSP は per-request nonce が必要なため <code>src/proxy.ts</code> 側で出す（ここでは設定しない）。
+          </p>
+          <div class="meta-row">
+            <div class="meta-item"><div class="meta-label">呼ばれる場所</div><div class="meta-value"><code>next dev</code> / <code>next build</code> / <code>next start</code> / Storybook build</div></div>
+            <div class="meta-item"><div class="meta-label">統合可否</div><div class="meta-value">不可</div></div>
+          </div>
+          <div class="key-points">
+            <h4>重要ポイント</h4>
+            <ul>
+              <li><span class="hl">factory 形式 (phase)</span> — PHASE_PRODUCTION_BUILD 時のみ env guard を発火。Storybook build は STORYBOOK=true で skip</li>
+              <li><span class="hl">typedRoutes: true</span> — 存在しない href がコンパイルエラー</li>
+              <li><span class="hl">experimental.typedEnv: true</span> — env を型安全化</li>
+              <li><span class="hl">poweredByHeader: false</span> + <span class="hl">productionBrowserSourceMaps: false</span></li>
+              <li>静的ヘッダ: X-Frame-Options DENY / X-Content-Type-Options / HSTS preload / Permissions-Policy / Referrer-Policy</li>
+              <li><span class="ok">withSentryConfig</span> — tunnelRoute=/monitoring / source map upload は SENTRY_AUTH_TOKEN ありの時のみ</li>
+              <li><span class="warn">本番 build guard (throw)</span> — Upstash / AUTH_JWT_ISSUER/AUDIENCE/JWKS_URL が無いと build fail</li>
+              <li><span class="warn">本番 build guard (warn)</span> — CSP_REPORT_URI / SENTRY_DSN 未設定は警告のみ</li>
+            </ul>
+          </div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §1 §11</code> / CSP は <code>src/proxy.ts</code> + <code>src/shared/security/csp.ts</code> / Sentry は <code>instrumentation.ts</code></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">instrumentation.ts</span><span class="tag tag-obs">Obs</span></div>
+        <div class="detail-body">
+          <p class="purpose">Next.js のインストルメンテーション hook。サーバ起動時に runtime を判定し Sentry config を遅延 import。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>register()</code> で <code>NEXT_RUNTIME</code> を見て node / edge を分岐</li>
+            <li><code>onRequestError = Sentry.captureRequestError</code> — RSC / Server Action / Route Handler の例外を捕捉</li>
+            <li>edge と node で別 config を import する（両 import すると Edge に入らない API が混入する）</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">instrumentation-client.ts</span><span class="tag tag-obs">Obs</span></div>
+        <div class="detail-body">
+          <p class="purpose">ブラウザ側 Sentry init。ハイドレーション時に 1 度だけロードされる。Next 15+ の命名規約。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>dsn</code> 未設定なら <code>enabled: false</code> で完全 no-op</li>
+            <li>本番 tracesSampleRate 0.1 / dev 1.0</li>
+            <li><span class="bad">Session Replay は意図的に無効</span> — DOM 録画で masking しても PII 漏れリスク</li>
+            <li><code>beforeSend → redactSentryEvent</code> で二重 redact</li>
+            <li><code>onRouterTransitionStart</code> を export しないと client routing が trace されない</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">sentry.server.config.ts</span><span class="tag tag-obs">Obs</span></div>
+        <div class="detail-body">
+          <p class="purpose">Node ランタイム用 Sentry init。<code>instrumentation.ts → register()</code> から動的 import される。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>sendDefaultPii: false</code> + <code>beforeSend</code> redact</li>
+            <li>pino logger の redact フィールドと同じ集合を Sentry 側でも除去</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">sentry.edge.config.ts</span><span class="tag tag-obs">Obs</span></div>
+        <div class="detail-body">
+          <p class="purpose">Edge ランタイム (proxy.ts / edge route) 用 Sentry init。<code>node:fs</code> / <code>node:crypto</code> 等の Node 専用 API が使えないため最小構成。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Styling -->
+    <section id="details-styling">
+      <div class="section-label">スタイル (Tailwind v4)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">postcss.config.mjs</span><span class="tag tag-fmt">CSS</span></div>
+        <div class="detail-body">
+          <p class="purpose">PostCSS パイプライン。Tailwind v4 では <code>@tailwindcss/postcss</code> 1 つだけで完結する。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>Tailwind v3 の <code>tailwindcss</code> + <code>autoprefixer</code> はもう不要 — v4 は両方を内包</li>
+            <li><code>src/app/globals.css</code> の <code>@import "tailwindcss"</code> 1 行が起点</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lint / Prettier -->
+    <section id="details-lint">
+      <div class="section-label">ESLint / Prettier</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">eslint.config.mjs</span><span class="tag tag-lint">Lint</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            ESLint flat config。<strong>境界 (boundaries) + 型情報 lint + 命名 + import 制限</strong> を一括宣言。
+            CI と Claude PostToolUse の両方から呼ばれる中心ファイル。
+          </p>
+          <div class="meta-row">
+            <div class="meta-item"><div class="meta-label">呼ばれる場所</div><div class="meta-value">エディタ LSP / Claude PostToolUse / pre-commit / CI</div></div>
+            <div class="meta-item"><div class="meta-label">コマンド</div><div class="meta-value"><code>pnpm lint</code> / <code>pnpm lint:fix</code></div></div>
+          </div>
+          <div class="key-points">
+            <h4>重要ポイント</h4>
+            <ul>
+              <li>ベース: <code>eslint-config-next/core-web-vitals</code> + <code>eslint-config-next/typescript</code></li>
+              <li><span class="hl">jsx-a11y/recommended</span> をフル適用 (next のサブセットでは足りない)</li>
+              <li><span class="hl">boundaries v6</span>: app → feature/shared/testing、feature → 同 feature/shared/testing、shared → shared 限定</li>
+              <li><span class="hl">no-restricted-imports</span>: axios / @tanstack/react-query-persist-client 系 / <code>@/features/*/*</code> の深い import を error</li>
+              <li><span class="hl">no-restricted-globals</span>: features・shared での素の <code>fetch</code> を禁止 (apiClient のみ例外)</li>
+              <li>型情報 lint (<code>parserOptions.project</code>): <code>no-floating-promises</code> / <code>no-misused-promises</code> / <code>await-thenable</code></li>
+              <li><span class="hl">check-file</span>: components/errors/providers = PASCAL_CASE / その他 shared = CAMEL_CASE / features = KEBAB_CASE</li>
+              <li><code>no-console: error</code> — logger.ts のみ例外</li>
+              <li>simple-import-sort + unused-imports で import 規約を強制</li>
+              <li>globalIgnores: <code>plop-templates/**</code> / <code>scripts/**</code> / <code>tests/seed.spec.ts</code> など</li>
+            </ul>
+          </div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §2 §7 §14</code> / <code>.dependency-cruiser.cjs</code> (二重壁) / <code>plop-templates/</code> は雛形なので除外</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.prettierrc.json</span><span class="tag tag-fmt">Format</span></div>
+        <div class="detail-body">
+          <p class="purpose">Prettier のフォーマット規則 + Tailwind class 並び替えプラグイン。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>printWidth 100 / semi true / singleQuote false / trailingComma all</li>
+            <li><span class="hl">prettier-plugin-tailwindcss</span> — class 名を Tailwind 推奨順に自動並び替え</li>
+            <li>endOfLine "lf" — Windows でも LF 統一</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>.prettierignore</code> / Claude PostToolUse hook で prettier --write 実行</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.prettierignore</span><span class="tag tag-fmt">Format</span></div>
+        <div class="detail-body">
+          <p class="purpose">Prettier の対象外パターン。生成物 / テンプレ / VRT baseline / Playwright Test Agents の seed を除外。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>plop-templates/</code> + <code>*.hbs</code> — Handlebars は JS パースで壊れる</li>
+            <li><code>.fallow-baselines/</code> — 機械生成、整形すると差分ノイズ</li>
+            <li><code>.claude/agents/</code> + <code>.claude/prompts/</code> — Playwright init-agents の upstream テンプレ。再生成のたびに整形差分が出るのを防ぐ</li>
+            <li><code>tests/seed.spec.ts</code> — generator agent の起点テンプレ</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Arch / Quality -->
+    <section id="details-arch">
+      <div class="section-label">アーキ検証 (dependency-cruiser / Knip / Fallow)</div>
+      <p class="section-lead">3 ツールが重複して見える理由は <code>AGENTS.md §2.5</code> に集約。要点だけ: ESLint boundaries は IDE 即フィードバック、depcruise は SVG + 表現力、Knip は Next 16 plugin、Fallow は重複 / 複雑度 / 変更差分。</p>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.dependency-cruiser.cjs</span><span class="tag tag-arch">Arch</span></div>
+        <div class="detail-body">
+          <p class="purpose">アーキ境界 / 循環依存を SVG / Mermaid で可視化 + 違反を error。ESLint boundaries の belt-and-suspenders。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>forbidden: no-cross-feature-imports / no-shared-importing-feature / no-shared-importing-app / no-circular / no-orphans (warn)</li>
+            <li>orphan 除外: <code>src/app/</code> / <code>src/proxy.ts</code> / <code>src/shared/types/</code> / <code>.stories.*</code> / <code>tests/</code> / <code>.storybook/</code> 等</li>
+            <li>tsConfig 参照 + enhancedResolveOptions で paths 解決</li>
+            <li><code>pnpm arch:graph</code> で SVG（graphviz 必要）/ <code>pnpm arch:graph:md</code> で Mermaid (docs/architecture.md)</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §2 §2.5</code> / <code>scripts/gen-architecture-md.mjs</code></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">knip.json</span><span class="tag tag-arch">Arch</span></div>
+        <div class="detail-body">
+          <p class="purpose">未使用ファイル / export / 依存パッケージを検出。Next 16 App Router の暗黙 entry を正しく解釈する Next plugin が成熟済み。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>entry: page/layout/loading/error/not-found/route/sitemap/robots/manifest/global-error 等の Next 固有規約 + proxy.ts + instrumentation + Sentry config + Storybook + MSW + stories</li>
+            <li>ignore: 公開 API でないがエコシステムから呼ばれる shared (apiClient / logger / requireAuth 等)</li>
+            <li>ignoreDependencies: tailwindcss / @hookform/resolvers / react-hook-form / zustand / size-limit 等（自動検出されないが使う）</li>
+            <li>next plugin の entry を <code>src/app/**/*</code> に拡張</li>
+            <li>storybook: false — Storybook plugin を切って独自定義に委ねる</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §2.5</code> Fallow との棲み分け</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.fallowrc.json + .fallow-baselines/</span><span class="tag tag-arch">Arch</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            <strong>Fallow</strong> は重複コード / 複雑度ホットスポット / 変更コード差分を検出する Rust 製ツール。Knip / depcruise でカバーされない領域専用。
+            baseline で既存の許容ラインを記録し、増えたら fail。
+          </p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>baseline 3 種: <code>dead-code</code> / <code>health</code> (複雑度) / <code>dupes</code> (重複)</li>
+            <li>baseline ファイルは <span class="hl">コミット対象</span> — 「許容する技術的負債」のスナップショット</li>
+            <li>CI で増分検出 → 増えたら PR 段階で fail</li>
+            <li><span class="bad">fallow-ignore で握りつぶさない</span> — stale 検知で CI 落ちる</li>
+            <li>ignoreDependencies は最小限 (現状 http-server のみ)</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §2.5</code> Knip との重複は意図的</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scripts -->
+    <section id="details-script">
+      <div class="section-label">スクリプト (auth / license / arch)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">scripts/check-server-action-auth.mjs</span><span class="tag tag-script">Script</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            <strong>AI 駆動で最頻発する事故 — 認可漏れ — を機械検出する専用 linter</strong>。
+            "use server" ファイルと <code>app/api/**/route.ts</code> の mutation handler に <code>requireAuth(</code> / <code>requireRole(</code> 呼び出しが無ければ fail。
+          </p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>file walk → "use server" (先頭判定) または mutation 関数 export を検出</li>
+            <li>正規表現で <code>requireAuth(</code> / <code>requireRole(</code> の存在を確認</li>
+            <li><span class="hl">// auth:public — 理由</span> で意図的な公開 endpoint をエスケープ</li>
+            <li>verify / verify:fast / CI で起動 — pre-push でも止まる</li>
+            <li>ESLint で書かない理由: 型情報 lint が重くなる + grep ベースで監査性が高い</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §11</code> 認可 / <code>src/shared/auth/requireAuth.ts</code></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">scripts/check-licenses.mjs</span><span class="tag tag-script">Script</span></div>
+        <div class="detail-body">
+          <p class="purpose">prod deps の SPDX を許可リストと突合。GPL / AGPL / SSPL / 非商用 CC / UNLICENSED を block。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>pnpm licenses list --prod --json</code> を読む</li>
+            <li>BLOCKED: GPL-* / AGPL-* / SSPL-1.0 / CC-BY-NC-* / UNLICENSED / UNKNOWN</li>
+            <li>SPDX expression は OR/AND/WITH で split — 1 つでも非 block なら通す</li>
+            <li><code>ALLOWED_OVERRIDES</code> で <code>name@version</code> 単位の例外（legal review 後）</li>
+            <li>devDeps は出荷しないのでチェック対象外</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">scripts/gen-architecture-md.mjs</span><span class="tag tag-script">Script</span></div>
+        <div class="detail-body">
+          <p class="purpose"><code>docs/architecture.md</code> の Mermaid block を depcruise の live 解析から再生成。手書きの周辺プロセは保持。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>pnpm arch:graph:md</code> で手動再生成（CI では走らない）</li>
+            <li>fenced mermaid block だけ置換 — 規約サマリは保護</li>
+            <li>graphviz 不要 — GitHub が Mermaid をネイティブ render</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">scripts/claude-pretooluse-guard.sh</span><span class="tag tag-script">Script</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            <strong>Claude Code が「accept all」モードであっても踏ませない最終ゲート</strong>。
+            破壊的コマンドを stderr に理由付きで report し exit 2 で block。
+          </p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>Bash: <span class="bad">rm -rf / ~ / $HOME / .</span> / <span class="bad">rm -rf .git</span> / <span class="bad">force push to main/master</span> / <span class="bad">git reset --hard main</span></li>
+            <li>Bash: <span class="bad">npm/pnpm/yarn publish</span> / <span class="bad">--no-verify</span> / <span class="bad">--no-gpg-sign</span> / <span class="bad">chmod -R 777</span> / <span class="bad">curl | sh</span></li>
+            <li>Write/Edit: <span class="bad">.env*</span> (.env.example を除く) / <span class="bad">.git/ 内部</span></li>
+            <li>stdin JSON を jq で parse → tool_name で case 分岐</li>
+            <li>10s timeout で軽量に保つ</li>
+            <li>新ルール追加 = この 1 ファイルに pattern + message を足すだけ</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Test unit -->
+    <section id="details-test-unit">
+      <div class="section-label">単体テスト (Vitest)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">vitest.config.ts</span><span class="tag tag-test">Unit</span></div>
+        <div class="detail-body">
+          <p class="purpose">Vitest 4 + jsdom + paths 解決 + coverage 60% gate。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>plugins: <code>@vitejs/plugin-react</code> + <code>vite-tsconfig-paths</code> — tsconfig の paths を Vite に伝播</li>
+            <li>environment: jsdom / setupFiles: <code>./src/testing/setup.ts</code> (jest-dom マッチャー)</li>
+            <li>include: <code>src/**/*.{test,spec}.{ts,tsx}</code> — tests/ は E2E 専用なので exclude</li>
+            <li>coverage v8: text + html + lcov / 除外に index.ts / *.stories.* / testing/ を含む</li>
+            <li><span class="hl">thresholds 60%</span> — perFile は off (テンプレ段階で smoke 1 本ファイルを許容)</li>
+            <li>下げる方向の変更は CI red flag → PR 本文に理由必須</li>
+            <li>100% はあえて gate にしない（テストしづらい分岐を消す動機が生まれる）</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §9</code> Coverage 閾値</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Test E2E / VRT -->
+    <section id="details-test-e2e">
+      <div class="section-label">E2E / VRT (Playwright)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">playwright.config.ts</span><span class="tag tag-test">E2E</span></div>
+        <div class="detail-body">
+          <p class="purpose">Playwright 1.60。ローカルは <code>next dev</code> / CI は <code>next start</code> に当てる（本番と同じセキュリティヘッダ / キャッシュ挙動を検査）。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>testDir: <code>./tests</code> / fullyParallel / CI は retries 2 + workers 1</li>
+            <li>reporter: ローカル list / CI は github + html (open:never)</li>
+            <li>use: trace="on-first-retry" / screenshot="only-on-failure"</li>
+            <li><span class="hl">expect.toHaveScreenshot</span>: maxDiffPixelRatio 0.02 / threshold 0.2 / animations:"disabled"</li>
+            <li>baseline は <code>tests/visual/&lt;spec&gt;-snapshots/&lt;name&gt;-chromium-&lt;platform&gt;.png</code> に置く</li>
+            <li>baseline は Linux で生成（macOS で update すると CI で fail）→ <code>vrt-baselines.yml</code> を手動 dispatch</li>
+            <li>webServer: CI は <code>pnpm start</code>、ローカルは <code>pnpm dev</code> + reuseExistingServer</li>
+            <li>tests/visual/ の VRT スペック / tests/a11y.spec.ts / tests/csrf-rate-limit.spec.ts / tests/security-headers.spec.ts は <code>@smoke</code></li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §9</code> 視覚ループ / <code>.github/workflows/vrt-baselines.yml</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Storybook -->
+    <section id="details-storybook">
+      <div class="section-label">Storybook / a11y</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.storybook/main.ts</span><span class="tag tag-test">SB</span></div>
+        <div class="detail-body">
+          <p class="purpose">Storybook 10 + <code>@storybook/nextjs-vite</code> framework。a11y addon のみ追加。typescript.check は false（CI で別途 typecheck 済み）。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.storybook/preview.ts</span><span class="tag tag-test">SB</span></div>
+        <div class="detail-body">
+          <p class="purpose">Story render 前に <code>src/app/globals.css</code> を import → Tailwind v4 がそのまま使える。a11y test は "todo" 開始（story が綺麗になったら "error" に昇格）。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.storybook/test-runner.ts</span><span class="tag tag-test">SB</span></div>
+        <div class="detail-body">
+          <p class="purpose"><code>test-storybook</code> 経由で全 story を headless Chromium で render → axe-playwright が a11y を assert。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>preVisit: <code>injectAxe(page)</code></li>
+            <li>postVisit: <code>storyContext.parameters.a11y</code> を読んで disable / config を反映</li>
+            <li><code>#storybook-root</code> 配下のみチェック (Storybook UI を除外)</li>
+            <li>verify と CI 両方で起動 — 違反は <code>eslint-disable</code> で握りつぶさず直す</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §9</code> 視覚ループ Layer</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Perf -->
+    <section id="details-perf">
+      <div class="section-label">バンドル予算 / Lighthouse</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.size-limit.json</span><span class="tag tag-test">Perf</span></div>
+        <div class="detail-body">
+          <p class="purpose">3 種のバンドル予算を CI 強制。超えたら build 落ちる。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>First-load shared JS (main + framework + webpack): <span class="hl">180 KB</span></li>
+            <li>Per-route app chunks: <span class="hl">150 KB</span></li>
+            <li>Total static chunks: <span class="hl">600 KB</span></li>
+            <li>引き上げ PR は理由を本文必須。<span class="bad">回避目的の引き上げは禁止</span></li>
+            <li><code>pnpm size:why</code> で内訳分析</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §4</code></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.lighthouserc.json</span><span class="tag tag-test">Perf</span></div>
+        <div class="detail-body">
+          <p class="purpose">Lighthouse CI の collect / assert / upload 設定。<code>next start</code> に対し 3 run の median で評価。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>preset: desktop / chromeFlags: <code>--no-sandbox --headless=new</code></li>
+            <li>assertions: performance ≥ 0.85 / accessibility ≥ 0.95 / best-practices ≥ 0.9 / seo ≥ 0.9 (warn)</li>
+            <li>off: uses-http2 / is-on-https / csp-xss / redirects-http (CI 環境では false positive)</li>
+            <li>upload: temporary-public-storage（24h 保持の Google bucket）→ PR comment にリンク</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Observability -->
+    <section id="details-obs">
+      <div class="section-label">観測 (Sentry / instrumentation)</div>
+      <p class="section-lead">設定ファイルは <a href="#details-next">Next.js セクション</a> に既出。ここでは「観測ポリシー」のまとめだけ。詳細は <code>AGENTS.md §10</code>。</p>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">観測パイプラインの全体像</span><span class="tag tag-obs">Obs</span></div>
+        <div class="detail-body">
+          <div class="key-points"><h4>レイヤー</h4><ul>
+            <li><code>src/shared/lib/logger.ts</code> pino redact (password / token / cookie / email / phone / address / ip 等)</li>
+            <li><code>src/shared/observability/errorReporter.ts</code> <code>captureError</code> が pino + Sentry に二重送信</li>
+            <li><code>src/shared/observability/sentryRedact.ts</code> <code>beforeSend</code> で二次 redact</li>
+            <li><code>src/app/global-error.tsx</code> ルート error を <code>Sentry.captureException</code> に渡す（削除禁止）</li>
+            <li>Source map upload は <code>SENTRY_AUTH_TOKEN</code> 設定時のみ実行（CI は dummy なので no-op）</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security -->
+    <section id="details-sec">
+      <div class="section-label">セキュリティ (CSP / proxy / auth — 実装側)</div>
+      <p class="section-lead">設定ファイルは <code>next.config.ts</code> / <code>.env.example</code>。実装は <code>src/proxy.ts</code> / <code>src/shared/security/*</code> / <code>src/shared/auth/*</code>。詳細は <code>AGENTS.md §11</code>。</p>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">セキュリティレイヤーの全体像</span><span class="tag tag-sec">Sec</span></div>
+        <div class="detail-body">
+          <div class="key-points"><h4>レイヤー</h4><ul>
+            <li><span class="hl">静的ヘッダ</span> <code>next.config.ts</code>: X-Frame-Options / HSTS preload / Permissions-Policy / X-Content-Type-Options / Referrer-Policy</li>
+            <li><span class="hl">CSP per-request nonce</span> <code>src/proxy.ts</code> + <code>src/shared/security/csp.ts</code></li>
+            <li><span class="hl">CSRF</span> <code>src/proxy.ts</code>: mutation の Origin / Referer を allowlist 照合 → 403</li>
+            <li><span class="hl">Rate Limit</span> <code>src/shared/security/rateLimit.ts</code>: Upstash sliding window (本番) / in-memory bucket (dev) を env 自動切替</li>
+            <li><span class="hl">認可</span> <code>src/shared/auth/requireAuth.ts</code> + <code>jwtCookie.ts</code> (jose で RS256 + JWKS 検証)</li>
+            <li><span class="hl">SSRF / DNS rebinding</span> <code>src/shared/security/fetchGuard.ts</code>: private IP / link-local 拒否 + allowlist + 全 A/AAAA 検査</li>
+            <li><span class="hl">Sentry redact</span> <code>src/shared/observability/sentryRedact.ts</code></li>
+            <li><span class="hl">CSP report</span> <code>CSP_REPORT_URI</code> → Sentry security ingest</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §11</code> / <code>docs/runbook.md</code> インシデント対応</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">public/.well-known/security.txt</span><span class="tag tag-sec">Sec</span></div>
+        <div class="detail-body">
+          <p class="purpose">RFC 9116。外部リサーチャー / 自動スキャナが「どこに脆弱性を報告するか」を発見できるよう、ルート相対 <code>/.well-known/security.txt</code> に窓口を宣言する。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.env.example</span><span class="tag tag-sec">Env</span></div>
+        <div class="detail-body">
+          <p class="purpose">全 env var の placeholder + プロバイダ別サンプル。<code>NEXT_PUBLIC_*</code>（client 露出可）と server 専用を明確に区分。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>client: APP_URL / APP_NAME / API_URL / ENABLE_MSW / NEXT_PUBLIC_SENTRY_DSN</li>
+            <li>server: LOG_LEVEL / CSRF_ALLOWED_ORIGINS / CSP_REPORT_URI / ALLOWED_FETCH_HOSTS</li>
+            <li>auth: AUTH_JWT_ISSUER / AUDIENCE / JWKS_URL + 4 種の IdP サンプル (Auth0 / Clerk / Cognito / Firebase)</li>
+            <li>rate-limit: UPSTASH_REDIS_REST_URL / TOKEN / ALLOW_INMEMORY_RATELIMIT</li>
+            <li>Sentry: SENTRY_DSN / ORG / PROJECT / AUTH_TOKEN</li>
+            <li>DB: DATABASE_URL（未採用、コメントアウト）</li>
+            <li>cp すべきは <code>.env.local</code> — gitignore 対象</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Supply chain -->
+    <section id="details-supply">
+      <div class="section-label">サプライチェーン (pnpm 強化 / SBOM / CodeQL / Scorecard)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.npmrc</span><span class="tag tag-pkg">pnpm</span></div>
+        <div class="detail-body">
+          <p class="purpose">pnpm の挙動 + 供給網ハードニング。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>engine-strict=true</code> — .nvmrc / engines にマッチしない Node で fail</li>
+            <li><code>auto-install-peers=true</code> + <code>strict-peer-dependencies=false</code> — Next 16 / React 19 の lagging peer 範囲を吸収</li>
+            <li><span class="hl">supply chain</span>: pnpm 10+ が transitive deps の install-time script (preinstall/install/postinstall) を default block</li>
+            <li>allowlist は <code>pnpm-workspace.yaml</code> の <code>allowBuilds</code> へ（pnpm 11 では <code>package.json</code> の <code>pnpm.onlyBuiltDependencies</code> を読まなくなった）</li>
+            <li><span class="bad">dangerously-allow-all-builds は未設定で必ず保つ</span> — flip すると postinstall-RCE リスク復活</li>
+            <li><code>prefer-frozen-lockfile=true</code> + <code>verify-store-integrity=true</code> — CI と挙動を揃える</li>
+            <li><code>update-notifier=false</code> — CI ログのノイズ抑制</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §11</code> サプライチェーン</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">pnpm-workspace.yaml</span><span class="tag tag-pkg">pnpm</span></div>
+        <div class="detail-body">
+          <p class="purpose">monorepo 化していなくても pnpm 11 はこのファイルから <code>allowBuilds</code> / <code>overrides</code> を読む。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><span class="hl">allowBuilds</span> — postinstall script を許可するパッケージのみ列挙 (@sentry/cli / @swc/core / esbuild / msw / sharp / unrs-resolver)</li>
+            <li>新しい native binding 依存は install 時の warning として現れる → 必ず audit してから足す</li>
+            <li><span class="hl">overrides</span>: playwright / playwright-core を 1.60.0 に pin — axe-playwright が引き込む alpha と二重型衝突を防ぐ</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/codeql.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">CodeQL SAST。pnpm audit がカバーしない「OUR code」の XSS / prototype pollution / ReDoS / SSRF パターン等を検出。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>matrix: <code>javascript-typescript</code> 1 言語で .js と .ts を同時解析</li>
+            <li>queries: <code>security-extended</code> — default より +α (SSRF パターン等)</li>
+            <li>schedule: 週次フルスキャン + push / PR トリガー</li>
+            <li>private repo では GitHub Advanced Security が必要</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/scorecard.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">OSSF Scorecard。供給網ベストプラクティス (branch protection / pinned deps / token-permissions / dangerous-workflow) を点数化 → Security タブに SARIF。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>週次 + main push + branch_protection_rule 変更時</li>
+            <li><code>publish_results: true</code> で api.scorecard.dev に公開 → README バッジ可</li>
+            <li>persist-credentials: false（重要）</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/dependency-review.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">PR 差分で新規依存に CVE / 禁止ライセンスが含まれるかをゲート。Action は GitHub 純正 (GHAS 不要)。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>fail-on-severity: high</code> — <code>pnpm audit --audit-level=high</code> と揃える</li>
+            <li><code>deny-licenses: AGPL/GPL/LGPL の *-or-later</code></li>
+            <li>OSSF Scorecard を併記 (warn-on-openssf-scorecard-level: 5)</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/sbom.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">CycloneDX SBOM を main push / tag で生成 → artifact + release asset。NTIA / EO 14028 対応。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>Anchore Syft (action) で pnpm tree を解析</li>
+            <li>CycloneDX JSON 出力 + dependency-submission で GitHub Insights に登録</li>
+            <li>retention 90 日 / release-tag run では release asset として添付</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/dependabot.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">npm + github-actions の自動更新。週次 (Mon 09:00 Asia/Tokyo) + group 化で PR ノイズ削減。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>group: next / react / testing / linting / storybook / tailwind / sentry / tanstack を minor+patch でまとめる</li>
+            <li>major は <span class="hl">あえて group せず個別 review</span></li>
+            <li><code>@types/node</code> の major は ignore (Node 22 LTS に追随)</li>
+            <li>github-actions も同条件で更新 → workflow の SHA pin を週次で書き換え</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/dependabot-auto-merge.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">Dependabot の patch / minor PR を自動 approve + auto-merge enable。major は人間レビュー。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>github.actor == 'dependabot[bot]'</code> で impostor 防止 (actor は GitHub が enforce)</li>
+            <li>必須 status checks (branch protection 経由) が緑になるまで merge されない</li>
+            <li>fetch-metadata action で update-type を判定</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Git / Husky / Commitlint -->
+    <section id="details-git">
+      <div class="section-label">Git hooks / lint-staged / commitlint</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.husky/pre-commit</span><span class="tag tag-git">Git</span></div>
+        <div class="detail-body">
+          <p class="purpose">commit 直前に lint-staged → staged ファイルだけ ESLint --fix + Prettier --write。gitleaks があれば追加で secret scan。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>lint-staged は <code>package.json</code> の <code>lint-staged</code> セクション参照</li>
+            <li>{ts,tsx,js,jsx,mjs,cjs} → eslint --fix + prettier --write</li>
+            <li>{json,md,yml,yaml,css} → prettier --write</li>
+            <li>gitleaks は local optional — 未インストール時は CI に委ねる</li>
+            <li><code>brew install gitleaks</code> で入る</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.husky/commit-msg</span><span class="tag tag-git">Git</span></div>
+        <div class="detail-body">
+          <p class="purpose"><code>commitlint --edit "$1"</code> でメッセージを検査。失敗すれば commit が止まる。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.husky/pre-push</span><span class="tag tag-git">Git</span></div>
+        <div class="detail-body">
+          <p class="purpose"><code>pnpm verify:fast</code> (typecheck + lint + arch + check:auth) を強制。30 秒以内に終わるので push の体験を壊さない。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">commitlint.config.mjs</span><span class="tag tag-git">Git</span></div>
+        <div class="detail-body">
+          <p class="purpose">Conventional Commits の type-enum を強制。release-please の changelog 分類と直結。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>extends: <code>@commitlint/config-conventional</code></li>
+            <li>type-enum: feat / fix / docs / style / refactor / perf / test / build / ci / chore / revert</li>
+            <li>subject-case 0 (緩い) — 日本語混在を許可</li>
+            <li>CI 側 (<code>ci.yml</code> + <code>pr-title.yml</code>) でも再検証 — <code>--no-verify</code> bypass を許さない</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Release -->
+    <section id="details-release">
+      <div class="section-label">Release (release-please / PR title / auto-merge)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/release-please.yml + release-please-config.json + .release-please-manifest.json</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            Conventional Commits → 自動的に「Release PR」を生成し、その PR が merge された瞬間に tag + GitHub Release を公開する仕組み。
+          </p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>config: changelog-sections で feat / fix / perf / revert / deps / docs / refactor を表示、test / build / ci / chore / style は hidden</li>
+            <li>manifest: 現在の version を 1 ファイルで追跡 (release-please が更新)</li>
+            <li>workflow: main push のみ起動 / Release PR merge → tag + Release</li>
+            <li><code>include-v-in-tag: true</code> + <code>release-type: node</code></li>
+            <li><span class="hl">手動で <code>npm version</code> / changelog 編集をしない</span></li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/pr-title.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">squash merge が PR タイトルを最終コミットメッセージにするため、PR タイトル側も Conventional Commits を強制。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>types を <code>commitlint.config.mjs</code> の type-enum と同期</li>
+            <li>requireScope: false (Dependabot ノイズ抑制)</li>
+            <li>subjectPattern <code>^.+$</code> (緩い) — commitlint と揃える</li>
+            <li>失敗時は sticky comment で PR 著者に説明</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/actionlint.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">GitHub Actions workflow YAML の lint。シェル script ブロックは shellcheck も走る。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>go install</code> でバイナリを取得 — checksum DB 経由で改ざん検知</li>
+            <li>paths filter で <code>.github/workflows/**</code> 変更時のみ起動</li>
+            <li>~10s で完了するので blocker にならない</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/lighthouse.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">バンドル予算 (size-limit) と相補。「ships fine but renders slow / fails a11y / leaks console errors」を catch。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>build env に dummy AUTH_* を渡して next.config.ts の guard を通す</li>
+            <li><code>treosh/lighthouse-ci-action</code> が server start → 3 run → upload → PR comment まで一括</li>
+            <li>しきい値は <code>.lighthouserc.json</code> 側</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/vrt-baselines.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">VRT (toHaveScreenshot) baseline を Linux 環境で再生成する手動 workflow。macOS でローカル update したものを commit してはいけない。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>workflow_dispatch トリガー (spec_filter input あり)</li>
+            <li><code>playwright test --update-snapshots</code> は exit 非0 で正常 (新規 baseline 書き出し信号) → <code>|| true</code></li>
+            <li>artifact "vrt-baselines" を 14 日保持 → DL して <code>tests/visual/*-snapshots/</code> に置いて commit</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Meta (CODEOWNERS / Security / Templates) -->
+    <section id="details-meta">
+      <div class="section-label">CODEOWNERS / SECURITY / PR・Issue Templates</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/CODEOWNERS</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">レイヤーごとに自動レビュアーをアサイン。テンプレでは <code>@TODO-template-owner</code> で grep 可能に。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>default fallback / 設定ファイル群 / AGENTS.md / CLAUDE.md / src 各レイヤー / .storybook を個別指定</li>
+            <li>branch protection の <code>require_code_owner_reviews: true</code> と組み合わさって必須レビュアー化</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/SECURITY.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">脆弱性報告 SOP。GitHub Private Vulnerability Reporting 経由を推奨、フォールバックでメール。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>Response SLA: 受領確認 3 営業日 / Critical-High 30 日以内修正</li>
+            <li>scope 明示: アプリ + config + security 層 / 対象外: node_modules / 派生プロジェクト</li>
+            <li>Coordinated disclosure ポリシー</li>
+            <li>公開 issue で報告しない旨を冒頭で強調</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/PULL_REQUEST_TEMPLATE.md / ISSUE_TEMPLATE/*.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">PR / Issue の最低限のチェックリスト。AGENTS.md と同じ語彙で「verify が通る / smoke が通る / CSP 更新 / env.example 更新」を確認。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CI ci.yml と settings.yml -->
+    <section id="details-ci">
+      <div class="section-label">CI / GitHub — メイン workflow と repo 設定 as code</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/workflows/ci.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">PR 毎の中核 workflow。validate / security / build / e2e (4 shard) / e2e-report / storybook を並列実行。</p>
+          <div class="meta-row">
+            <div class="meta-item"><div class="meta-label">トリガー</div><div class="meta-value">push to main / PR to main</div></div>
+            <div class="meta-item"><div class="meta-label">concurrency</div><div class="meta-value">workflow + ref 単位で cancel-in-progress</div></div>
+            <div class="meta-item"><div class="meta-label">共通 env</div><div class="meta-value"><code>NEXT_TELEMETRY_DISABLED=1</code></div></div>
+          </div>
+          <div class="key-points">
+            <h4>ジョブ構成</h4>
+            <ul>
+              <li><span class="hl">validate</span>: format:check + lint + typecheck + arch + knip + audit:code + check:auth + test:run --coverage + commitlint (PR の commit 群)</li>
+              <li><span class="hl">security</span>: pnpm audit --prod --audit-level=high + gitleaks + check:licenses</li>
+              <li><span class="hl">build</span>: next build with dummy AUTH_* + ALLOW_INMEMORY_RATELIMIT + <code>pnpm size</code> でバンドル予算 gate</li>
+              <li><span class="hl">e2e × 4</span>: shard 並列 + blob reporter → artifact</li>
+              <li><span class="hl">e2e-report</span>: blob を merge → 単一 HTML report + VRT 差分があれば sticky PR comment 投稿 (forked PR では downgrade)</li>
+              <li><span class="hl">storybook</span>: build-storybook + http-server で serve + test-storybook (axe-playwright)</li>
+            </ul>
+            <h4>セキュア慣行</h4>
+            <ul>
+              <li>全 third-party action を <span class="hl">SHA pin + version comment</span></li>
+              <li>Dependabot の <code>github-actions</code> ecosystem が SHA を週次更新</li>
+              <li>upload-artifact は <code>if: always()</code> で fail 時もログを残す</li>
+              <li>permissions は job 単位で minimum (e2e-report のみ pull-requests: write)</li>
+            </ul>
+          </div>
+          <div class="xref"><strong>関連:</strong> <code>.github/settings.yml</code> required_status_checks / <code>AGENTS.md §13</code> verify の構成</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="details-repo-settings">
+      <div class="section-label">Repo settings as code</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.github/settings.yml</span><span class="tag tag-ci">CI</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            <strong>branch protection / repo toggles を declarative に管理</strong>。
+            Probot/settings GitHub App をインストールすると main push のたびに反映される。
+          </p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>repository: <span class="hl">squash-only</span> (Conventional Commits を release-please に渡すため) + delete_branch_on_merge</li>
+            <li>security: secret_scanning + push protection 有効 (GHAS 必要)</li>
+            <li>branches.protection: required_approving_review_count 1 / dismiss_stale_reviews / require_code_owner_reviews / require_last_push_approval</li>
+            <li>required_status_checks: workflow job の <code>name:</code> 文字列と完全一致が必要 — rename 時は同 PR でここも更新</li>
+            <li><span class="hl">enforce_admins: true</span> — admin も bypass できない (緊急時のみ一時 flip)</li>
+            <li>required_linear_history + allow_force_pushes: false + allow_deletions: false</li>
+            <li>required_signatures は false (チームに署名インフラ揃ってから有効化)</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Generators -->
+    <section id="details-gen">
+      <div class="section-label">コード生成 (Plop)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">plopfile.mjs</span><span class="tag tag-gen">Gen</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            <strong>feature / route-segment / component の雛形生成</strong>。手書きを避けて命名と構造を揃える唯一の入り口。
+          </p>
+          <div class="key-points"><h4>generator 一覧</h4><ul>
+            <li><span class="hl">feature</span>: <code>src/features/&lt;name&gt;/{api,actions,components,hooks,stores,types,utils,index}.ts</code> 8 ファイル</li>
+            <li><span class="hl">route-segment</span>: <code>src/app/&lt;segment&gt;/{error,not-found,loading}.tsx</code> + <code>tests/&lt;name&gt;.spec.ts</code> (@smoke タグ自動付与)</li>
+            <li><span class="hl">component</span>: <code>src/shared/components/ui/&lt;kebab&gt;/{Pascal,Pascal.test,index}.tsx</code></li>
+            <li>name 検証: kebab-case / PascalCase を regex で強制</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>plop-templates/**/*.hbs</code> / <code>AGENTS.md §2</code> 新規ファイルは雛形から</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">plop-templates/**/*.hbs</span><span class="tag tag-gen">Gen</span></div>
+        <div class="detail-body">
+          <p class="purpose">Handlebars テンプレ群。Server Action 雛形は requireAuth → zod parse → captureError → revalidatePath の順序を強制。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI (.claude / mcp) -->
+    <section id="details-ai">
+      <div class="section-label">AI エージェント (.claude / MCP / Playwright Test Agents)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.claude/settings.json</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose">
+            Claude Code の hook 群。<strong>「Pre = 事故防止 / Post = 自動整形 / Stop = 完了報告前検証」</strong>の 3 階層。
+          </p>
+          <div class="key-points"><h4>hook 一覧</h4><ul>
+            <li><span class="hl">PreToolUse</span> (Bash/Write/Edit/MultiEdit, 10s): <code>scripts/claude-pretooluse-guard.sh</code> → 破壊コマンドを block</li>
+            <li><span class="hl">PostToolUse</span> (Write/Edit/MultiEdit, 60s): 編集ファイルに prettier + eslint --fix。残りエラーは stderr → Claude の次ターンに渡って自己修正</li>
+            <li><span class="hl">Stop</span> (匿名 matcher, 120s): <code>verify:fast</code> 実行。CLAUDE_STOP_HOOK_ACTIVE で再帰防止</li>
+            <li>permissions.allow: pnpm / git status,diff,log / ls / cat / find / grep / rg / jq — 安全な read 系のみ pre-approve</li>
+          </ul></div>
+          <div class="xref"><strong>関連:</strong> <code>AGENTS.md §0</code> 黄金ループ / <code>scripts/claude-pretooluse-guard.sh</code></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.claude/settings.local.json</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose">個人ローカル設定。gitignore せずに commit するが、内容は MCP の無効化リスト等の最小限。<code>disabledMcpjsonServers</code> で playwright-test を手動起動する運用に切替可能。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.mcp.json</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose">Model Context Protocol サーバー登録。playwright-test サーバーが headless で起動し、Playwright Test Agents (planner/generator/healer) からブラウザ操作可能になる。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>command: <code>pnpm exec playwright run-test-mcp-server --headless</code></li>
+            <li>本番 URL に向けない — localhost 前提</li>
+            <li>無効化したい場合は <code>settings.local.json</code> の <code>disabledMcpjsonServers</code> に追加</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.claude/agents/playwright-test-planner.md</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose">起動中のアプリを探索し <code>specs/&lt;feature&gt;.md</code> に Markdown テスト計画を出力するエージェント。Sonnet モデル。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.claude/agents/playwright-test-generator.md</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose"><code>specs/&lt;feature&gt;.md</code> を読んで <code>tests/&lt;feature&gt;.spec.ts</code> を生成。生成中はリアルタイムにブラウザを操作してログを取り、ベストプラクティス通りのコードに落とす。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.claude/agents/playwright-test-healer.md</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose">失敗テストを再現 → 現 UI に合わせてセレクタ修復するエージェント。<code>networkidle</code> など deprecated API は使わない契約。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.claude/prompts/*.md</span><span class="tag tag-ai">AI</span></div>
+        <div class="detail-body">
+          <p class="purpose">短縮プロンプト 4 種 (plan / generate / heal / coverage)。/ コマンドから呼ぶ起動用テンプレ。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Env -->
+    <section id="details-env">
+      <div class="section-label">環境 (Node / pnpm / editor / devcontainer)</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.nvmrc</span><span class="tag tag-pkg">Env</span></div>
+        <div class="detail-body">
+          <p class="purpose">Node 22.22.3 固定。<code>.npmrc</code> の <code>engine-strict</code> と <code>package.json</code> の <code>engines</code> が同じ範囲を強制。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">package.json</span><span class="tag tag-pkg">Pkg</span></div>
+        <div class="detail-body">
+          <p class="purpose">scripts / engines / lint-staged / msw / dependencies / devDependencies。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>packageManager: pnpm@11.5.1</code> — corepack が自動で揃える</li>
+            <li><code>engines</code>: node ≥ 22 / pnpm ≥ 11</li>
+            <li>scripts: dev/build/start + lint(:fix) + format(:check) + typecheck + test(:run/:coverage/:e2e/:e2e:ui/:e2e:install) + arch(:graph/:graph:md) + knip(:fix) + audit:code(:ci) + check:auth + check:licenses + verify(:fast) + smoke + test-storybook + size(:why) + generate + msw:init + storybook + build-storybook + prepare</li>
+            <li>lint-staged: ts/tsx/js/jsx/mjs/cjs → eslint --fix + prettier --write、json/md/yml/yaml/css → prettier --write</li>
+            <li>msw: <code>workerDirectory: ["public"]</code></li>
+            <li>prepare: <code>husky</code> — clone 直後の <code>pnpm install</code> で hook が活性化</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">pnpm-lock.yaml</span><span class="tag tag-pkg">Pkg</span></div>
+        <div class="detail-body">
+          <p class="purpose">依存解決のロック。CI は <code>--frozen-lockfile</code> で fail-fast。<code>.gitattributes</code> で <code>linguist-generated=true -diff</code> 指定済み。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.devcontainer/devcontainer.json</span><span class="tag tag-pkg">Env</span></div>
+        <div class="detail-body">
+          <p class="purpose">Codespaces / Dev Container 定義。image を <strong>digest pin</strong> で改ざんリスクを排除。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>image: <code>mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm</code> (digest)</li>
+            <li>features: git + github-cli</li>
+            <li>containerEnv: <code>NEXT_TELEMETRY_DISABLED=1</code> + PNPM_HOME</li>
+            <li>postCreateCommand: corepack + pnpm install --frozen-lockfile + playwright install chromium</li>
+            <li>forwardPorts: 3000 (dev), 6006 (Storybook)</li>
+            <li>VSCode 拡張を <code>.vscode/extensions.json</code> と同期</li>
+            <li>remoteUser: <code>node</code> (非 root)</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.vscode/settings.json + extensions.json</span><span class="tag tag-fmt">Editor</span></div>
+        <div class="detail-body">
+          <p class="purpose">VSCode の formatOnSave + ESLint flat 有効化 + Tailwind 拡張正規表現。推奨拡張 (ESLint / Prettier / Tailwind / Vitest / Playwright / Editorconfig / pretty-ts-errors) を提示。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.editorconfig</span><span class="tag tag-fmt">Editor</span></div>
+        <div class="detail-body">
+          <p class="purpose">エディタ共通の root 設定。utf-8 / LF / 2 space / final newline / trim trailing whitespace。md だけ trailing whitespace 保持 (改行記号として使う Markdown 仕様)。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.gitignore</span><span class="tag tag-git">Git</span></div>
+        <div class="detail-body">
+          <p class="purpose">ビルド成果物 / env / 生成物 / 一時ファイルの除外。<code>.env.example</code> は ! で明示 include。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>.next/ / out/ / build/ / coverage/ / playwright-report/ / test-results/ / .vitest-cache</li>
+            <li>.env* (.env.example のみ ! で許可)</li>
+            <li>storybook-static/</li>
+            <li><code>.fallow/</code> ランタイムキャッシュは除外、<code>.fallow-baselines/</code> は <span class="hl">commit</span></li>
+            <li>public/mockServiceWorker.js (msw が生成)</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">.gitattributes</span><span class="tag tag-git">Git</span></div>
+        <div class="detail-body">
+          <p class="purpose">改行統一 / バイナリ宣言 / VRT baseline 保護 / lockfile の linguist + diff 抑制。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li><code>* text=auto eol=lf</code> — Windows clone の CRLF を防止</li>
+            <li>画像 / フォント / 動画 / アーカイブを binary 明示</li>
+            <li><span class="hl">tests/visual/**/*.png</span> binary — VRT baseline を絶対に正規化させない</li>
+            <li><code>pnpm-lock.yaml linguist-generated=true -diff</code> — PR view のノイズ抑制</li>
+            <li>storybook-static / coverage / .next を <code>linguist-generated</code> 化</li>
+            <li>.sh と .husky/* は <code>eol=lf</code> 強制</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Docs -->
+    <section id="details-docs">
+      <div class="section-label">ドキュメント群</div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">CLAUDE.md → AGENTS.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">CLAUDE.md は <code>@AGENTS.md</code> 1 行だけ。AGENTS.md が AI / 人間両方の判断系契約。</p>
+          <div class="key-points"><h4>AGENTS.md の章立て</h4><ul>
+            <li>§0 黄金ループ (verify:fast → verify → 完了報告)</li>
+            <li>§1 Next 16 / React 19 差分 (proxy.ts / Turbopack / typedRoutes / Edge runtime 注意)</li>
+            <li>§2 アーキ (bulletproof-react)</li>
+            <li>§2.5 静的解析レイヤーの棲み分け (ESLint / depcruise / Knip / Fallow / check:auth)</li>
+            <li>§3 UI / a11y / §4 バンドル予算 / §5 Server/Client / §6 データフェッチ</li>
+            <li>§6.5 i18n 未採用判断 / §6.6 DB 未採用判断</li>
+            <li>§7 TanStack Query 事故ポイント / §8 状態管理 / §9 テスト / §10 ログ・エラー / §11 セキュリティ</li>
+            <li>§12 コミット・PR / §13 コマンド一覧 / §14 禁則まとめ</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">docs/architecture.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">Mermaid 依存図 + 規約サマリ。<code>scripts/gen-architecture-md.mjs</code> が fenced mermaid block を再生成（周辺の手書き文章は保持）。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">docs/runbook.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">インシデント対応の手順書。ダッシュボード URL / 復旧 / rate-limit 解除 / secret 漏洩 / 連絡先など。TODO(infra) で grep 可能。</p>
+          <div class="key-points"><h4>重要ポイント</h4><ul>
+            <li>章: ダッシュボード / デプロイ / ログ / Sentry / IdP / Upstash / DB / インフラ / git history secret / 連絡先</li>
+            <li><span class="bad">runbook が無い状態で AI に「インシデント対応して」と投げない</span> (AGENTS.md §11)</li>
+            <li>テンプレ採用時は TODO(infra) を埋めるまで「未完成」扱い</li>
+          </ul></div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">docs/template-checklist.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">テンプレ clone 直後の TODO 一覧 (5 分初期化 → IdP → Upstash → Sentry → runbook → CI/デプロイ → 機能開発)。</p>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-header"><span class="filename">README.md / CONTRIBUTING.md</span><span class="tag tag-doc">Doc</span></div>
+        <div class="detail-body">
+          <p class="purpose">README はテンプレ全体の紹介と採用フロー。CONTRIBUTING は貢献者向けのコミット規約 / verify ワークフロー / レビュー期待値。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 6. MERGE / CONSOLIDATION ── -->
+    <section id="merge">
+      <div class="section-label">統合できるファイル / 統合してはいけないファイル</div>
+      <p class="section-lead">「ファイル数を減らせるか？」の答え。<strong>大半は減らせない</strong>（ツールが固定ファイル名を要求するため）。減らせるものも、それで失う可読性とトレードオフ。</p>
+      <div class="merge-grid">
+        <div class="merge-card">
+          <div class="mfile">.prettierrc.json</div>
+          <div class="verdict can">統合可能だがしない</div>
+          <div class="reason">
+            <code>package.json</code> の <code>"prettier"</code> キーに移せるが、Prettier 設定だけ別ファイルにしておくと PR diff で
+            「フォーマット規則が変わった」が一目で分かる。<strong>残す</strong>。
+          </div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">knip.json</div>
+          <div class="verdict can">統合可能だがしない</div>
+          <div class="reason">
+            <code>package.json</code> または <code>knip.ts</code> に移せる。<code>$schema</code> を効かせるため JSON のまま分離。
+          </div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">commitlint.config.mjs</div>
+          <div class="verdict can">統合可能だがしない</div>
+          <div class="reason">
+            <code>package.json</code> の <code>"commitlint"</code> キーに移せる。型補完 (<code>@commitlint/types</code>) のため <code>.mjs</code> で残す。
+          </div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">.nvmrc</div>
+          <div class="verdict can">代替可能</div>
+          <div class="reason"><code>.node-version</code> でも可（nvm / fnm / volta が両方読む）。両方併記は不要。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">vitest.config.ts</div>
+          <div class="verdict can">統合可能だがしない</div>
+          <div class="reason">
+            <code>vite.config.ts</code> に <code>test: {}</code> を足して 1 本化可。本テンプレは Vite を Next 用に使っていないので分離が自然。
+          </div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">tsconfig.json</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">TypeScript が固定名で検索。<code>tsconfig.eslint.json</code> 分離もあるが現状は 1 本で足りている。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">next.config.ts / next-env.d.ts</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">Next.js が固定名で読む。next-env.d.ts は Next が自動生成。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">eslint.config.mjs</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">ESLint v9 flat config が固定名で検索。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">.dependency-cruiser.cjs</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">depcruise が固定名で読む (cjs 必須)。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">playwright.config.ts</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">Playwright が固定名で検索。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">.husky/{pre-commit,commit-msg,pre-push}</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">Git hook は名前固定 + 独立シェルスクリプト。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">.size-limit.json</div>
+          <div class="verdict can">統合可能だがしない</div>
+          <div class="reason"><code>package.json</code> の <code>"size-limit"</code> キーに移せる。配列だけのシンプルさのため分離。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">.storybook/{main,preview,test-runner}.ts</div>
+          <div class="verdict cant">統合不可</div>
+          <div class="reason">Storybook が <code>.storybook/</code> ディレクトリと各ファイル名を期待。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">CLAUDE.md</div>
+          <div class="verdict can">統合済</div>
+          <div class="reason">中身は <code>@AGENTS.md</code> の 1 行。CLAUDE.md は Claude が必ず読むエントリポイントとして残し、本体は AGENTS.md。</div>
+        </div>
+        <div class="merge-card">
+          <div class="mfile">instrumentation.ts / sentry.{server,edge}.config.ts</div>
+          <div class="verdict cant">統合不可 (ランタイム分離が目的)</div>
+          <div class="reason">Edge / Node の依存差を import 順で隔離するため、敢えて 3 ファイル分離。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 7. CROSS REF INDEX ── -->
+    <section id="xref-index">
+      <div class="section-label">外部ドキュメント索引 — AGENTS.md / runbook.md / template-checklist.md の入口</div>
+      <p class="section-lead">トピック別に「最初に読むべき章」をまとめた。HTML から飛んで詳細はそちらで読む。</p>
+      <div class="xref-grid">
+        <div class="xref-card">
+          <div class="src">完了報告前に何を回すか</div>
+          <div class="desc">verify / verify:fast の構成、Stop hook の挙動。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §0 黄金ループ</a>
+            <a href="../AGENTS.md">AGENTS.md §13 コマンド一覧</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">Next 16 で学習データと違う点</div>
+          <div class="desc">proxy.ts (Edge ランタイム) / Turbopack / typedRoutes / Tailwind v4。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §1</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">アーキ規約 / レイヤー方向</div>
+          <div class="desc">app → features → shared / features 間 import 禁止 / barrel 公開 / shared 昇格基準。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §2</a>
+            <a href="./architecture.md">docs/architecture.md (Mermaid)</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">静的解析ツールが多すぎる理由</div>
+          <div class="desc">ESLint boundaries / depcruise / Knip / Fallow / check:auth の役割棲み分け。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §2.5</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">Server Action の最小形</div>
+          <div class="desc">requireAuth → zod → 処理 → captureError → revalidate の順序強制。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §6</a>
+            <a href="../plop-templates/feature/actions.ts.hbs">plop-templates/feature/actions.ts.hbs</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">TanStack Query 事故ポイント</div>
+          <div class="desc">RSC per-request QueryClient / query key にユーザー識別子 / logout で clear / persist 禁止 / invalidate 漏れ。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §7</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">テストの 4 レイヤー (VRT / a11y / Storybook / Lighthouse)</div>
+          <div class="desc">どのファイルが何を見るか / baseline 運用 / Coverage 60% の理由。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §9</a>
+            <a href="../tests/visual/">tests/visual/</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">セキュリティ層の全配置</div>
+          <div class="desc">CSP / CSRF / Rate Limit / 認可 / SSRF / Sentry redact / サプライチェーン / インシデント。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §11</a>
+            <a href="./runbook.md">docs/runbook.md</a>
+            <a href="../.github/SECURITY.md">.github/SECURITY.md</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">テンプレ採用直後にやること</div>
+          <div class="desc">.env / IdP wire up / Upstash / Sentry / runbook TODO / CI secrets。</div>
+          <div class="links">
+            <a href="./template-checklist.md">docs/template-checklist.md</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">インシデント対応</div>
+          <div class="desc">ダッシュボード URL / 復旧手順 / rate-limit 手動解除 / secret 流出時の git history 除去 / 連絡先。</div>
+          <div class="links">
+            <a href="./runbook.md">docs/runbook.md</a>
+          </div>
+        </div>
+        <div class="xref-card">
+          <div class="src">禁則まとめ (AI が事故りやすいパターン)</div>
+          <div class="desc">アーキ / コード品質 / Server Action / TanStack / セキュリティ別の禁則リスト。</div>
+          <div class="links">
+            <a href="../AGENTS.md">AGENTS.md §14</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Generated for next-setting template · Last updated 2026-06-09 · 約70設定ファイルを網羅
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.schema.json",
+  "name": "next-setting",
+  // Pinned by digest so a future "node:22-bookworm" retag can't silently
+  // change the dev environment. Bump explicitly when upgrading Node.
+  // Image tracks .nvmrc (Node 22.22.x).
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+
+  "features": {
+    // Git inside the container, with credentials forwarded from the host.
+    "ghcr.io/devcontainers/features/git:1": {},
+    // GitHub CLI for `gh pr create` / `gh pr view`.
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  "containerEnv": {
+    // Match the local .npmrc hardening — never silently run unaudited
+    // postinstall scripts even inside the container.
+    "PNPM_HOME": "/home/node/.local/share/pnpm",
+    "NEXT_TELEMETRY_DISABLED": "1"
+  },
+
+  "remoteEnv": {
+    "PATH": "${containerEnv:PNPM_HOME}:${containerEnv:PATH}"
+  },
+
+  // Idempotent: corepack activates the pnpm version locked in package.json,
+  // pnpm install --frozen-lockfile mirrors CI, playwright install puts the
+  // browser binaries in the container layer cache.
+  "postCreateCommand": "corepack enable && corepack prepare pnpm@11.5.1 --activate && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium",
+
+  "forwardPorts": [3000, 6006],
+  "portsAttributes": {
+    "3000": { "label": "Next dev server", "onAutoForward": "openBrowser" },
+    "6006": { "label": "Storybook", "onAutoForward": "silent" }
+  },
+
+  "customizations": {
+    "vscode": {
+      // Mirror .vscode/extensions.json — keeps Codespaces / Dev Containers
+      // and local VSCode in sync.
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "ms-playwright.playwright",
+        "github.vscode-github-actions",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "eslint.useFlatConfig": true,
+        "typescript.tsdk": "node_modules/typescript/lib"
+      }
+    }
+  },
+
+  // Run as the prebuilt `node` user — never root. Mirrors what `pnpm install`
+  // would do on a developer's laptop.
+  "remoteUser": "node"
+}

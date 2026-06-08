@@ -1,0 +1,5 @@
+{
+  "clone_groups": [
+    "sentry.edge.config.ts:7-22|sentry.server.config.ts:13-28"
+  ]
+}

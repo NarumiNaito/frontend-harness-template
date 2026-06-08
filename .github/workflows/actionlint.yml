@@ -1,0 +1,50 @@
+name: Actionlint
+
+# Lints all GitHub Actions workflow YAML — catches syntax errors, shellcheck
+# violations inside `run:` blocks, and references to unknown actions before
+# they're merged. Cheap (~10s on a cold runner) so it gates every PR that
+# touches workflows.
+#
+# We deliberately install actionlint via `go install` rather than a third-party
+# action. The Go module proxy + checksum DB verify the binary by version; this
+# is stricter than SHA-pinning yet-another action while keeping the workflow
+# self-contained. Bump the version below when actionlint releases a new tag.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - ".github/actionlint.yml"
+      - ".github/workflows/actionlint.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - ".github/actionlint.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  actionlint:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install actionlint
+        env:
+          ACTIONLINT_VERSION: v1.7.7
+        run: |
+          set -euo pipefail
+          go install "github.com/rhysd/actionlint/cmd/actionlint@${ACTIONLINT_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "${GITHUB_PATH}"
+
+      # shellcheck (for `run:` block linting) ships on ubuntu-latest by default.
+      - name: Run actionlint
+        run: actionlint -color

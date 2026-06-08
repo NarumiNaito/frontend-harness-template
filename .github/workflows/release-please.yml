@@ -1,0 +1,44 @@
+name: Release Please
+
+# Generates / updates a "Release PR" from Conventional Commits landed on main.
+# When the Release PR is merged, this same workflow tags the release, pushes
+# the tag, and creates the GitHub Release with the auto-generated changelog.
+#
+# How the loop works:
+#   1. PR merges to main with `feat:` / `fix:` / `perf:` commits.
+#   2. This workflow runs, sees new conventional commits since the last tag,
+#      and opens (or updates) a single open "chore(main): release X.Y.Z" PR
+#      that bumps package.json and prepends CHANGELOG.md.
+#   3. Maintainer reviews the diff and merges the Release PR when ready.
+#   4. On that merge, this workflow runs again, creates the git tag, and
+#      publishes the GitHub Release. No human runs `npm version` or writes
+#      release notes by hand.
+#
+# Config: .github/release-please-config.json + .github/.release-please-manifest.json
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  # release-please needs both to create the release PR and to publish releases.
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Run release-please
+    runs-on: ubuntu-latest
+    steps:
+      # Third-party action — pinned to a full commit SHA per AGENTS.md §11
+      # supply-chain rules. Dependabot's github-actions ecosystem updates the
+      # SHA + version comment weekly.
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json

@@ -1,0 +1,42 @@
+# Normalize line endings across Windows / macOS / Linux.
+# Without this, a Windows clone can introduce CRLF and break `pnpm run format:check`
+# en masse. .editorconfig is editor-level only — git itself doesn't read it.
+* text=auto eol=lf
+
+# Binary assets — never normalize.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.avif  binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.gz    binary
+*.tgz   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.otf   binary
+*.mp4   binary
+*.mov   binary
+
+# VRT baselines — committed PNGs from CI (Linux). Never normalize.
+tests/visual/**/*.png binary
+
+# Lockfile — keep linguist out of language stats and avoid diff noise in PR view.
+pnpm-lock.yaml linguist-generated=true -diff
+
+# Generated / vendor — collapse in PR diff view.
+storybook-static/** linguist-generated=true
+coverage/**         linguist-generated=true
+.next/**            linguist-generated=true
+
+# Shell scripts must stay LF even if checked out on Windows.
+*.sh        text eol=lf
+.husky/*    text eol=lf
+
+# Windows-only files (none right now, but documented for future).
+*.bat       text eol=crlf
+*.cmd       text eol=crlf

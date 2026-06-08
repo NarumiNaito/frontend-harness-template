@@ -1,0 +1,29 @@
+.next/
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+node_modules/
+public/
+pnpm-lock.yaml
+package-lock.json
+next-env.d.ts
+
+# Plop / Handlebars templates contain non-JS syntax
+*.hbs
+plop-templates/
+
+# Fallow machine-generated baselines — formatting churn would noise every
+# regeneration. Storybook static output already covered above.
+.fallow/
+.fallow-baselines/
+storybook-static/
+
+# Playwright Test Agents init-agents output (.claude/agents/ and .claude/prompts/).
+# These are upstream templates; reformatting them creates churn whenever
+# `playwright init-agents` is re-run. seed.spec.ts is also kept verbatim as
+# the generator's starting template.
+.claude/agents/
+.claude/prompts/
+tests/seed.spec.ts

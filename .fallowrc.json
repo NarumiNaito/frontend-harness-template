@@ -1,0 +1,9 @@
+{
+  "$schema": "https://docs.fallow.tools/schemas/fallowrc.json",
+  "ignoreDependencies": ["http-server"],
+  "audit": {
+    "deadCodeBaseline": ".fallow-baselines/dead-code.baseline.json",
+    "healthBaseline": ".fallow-baselines/health.baseline.json",
+    "dupesBaseline": ".fallow-baselines/dupes.baseline.json"
+  }
+}

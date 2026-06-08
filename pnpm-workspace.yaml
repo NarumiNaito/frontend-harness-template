@@ -1,0 +1,33 @@
+# ── Supply chain hardening ──────────────────────────────────────────────────
+# pnpm 10+ blocks install-time scripts (preinstall / install / postinstall)
+# for transitive packages by default. Only packages flagged `true` here are
+# allowed to execute their build scripts during `pnpm install`.
+#
+# Audit every entry before adding: a malicious script in any of these runs
+# with full local privileges. New deps with native bindings will surface as
+# a warning ("Ignored build scripts: ...") the first time you install — add
+# them here only after reading the package's install hooks.
+#
+# Keep this list minimal. If a package can work without its postinstall
+# (e.g. by skipping a prebuilt binary download in favor of npm registry
+# tarballs), prefer that.
+allowBuilds:
+  "@sentry/cli": true # Sentry CLI for source-map upload — wrap binaries
+  "@swc/core": true # Next/Vite's swc compiler — native binary
+  esbuild: true # Vite / Storybook dependency — native binary
+  msw: true # Generates service worker file in public/ (msw init)
+  sharp: true # Next.js image optimization — native binding
+  unrs-resolver: true # ESLint TypeScript resolver — native binding
+
+# pnpm 11+ reads `overrides` from this file (the package.json `pnpm.overrides`
+# field is deprecated). Even though this isn't a workspace, the file is still
+# the canonical home for global pin / override settings.
+#
+# Why these are pinned:
+#   - @axe-core/playwright and axe-playwright pull a newer playwright-core
+#     alpha than what @playwright/test ships. Two `Page` types in the tree =
+#     `new AxeBuilder({ page })` fails typecheck.
+#   - Pin both to the version @playwright/test uses, and bump in lockstep.
+overrides:
+  playwright: "1.60.0"
+  playwright-core: "1.60.0"

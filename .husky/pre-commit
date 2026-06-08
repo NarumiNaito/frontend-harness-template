@@ -1,0 +1,17 @@
+pnpm exec lint-staged
+
+# Local secret scan. gitleaks also runs in CI (see .github/workflows/ci.yml),
+# but catching here saves a round-trip and prevents a leaked secret from ever
+# reaching the remote in the first place — once a secret hits a public commit,
+# rotation is the only remedy.
+#
+# Skipped silently if gitleaks isn't installed locally. Install with:
+#   brew install gitleaks                   # macOS
+#   scoop install gitleaks                  # Windows
+#   go install github.com/gitleaks/gitleaks/v8@latest
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --no-banner --verbose
+else
+  printf '[pre-commit] gitleaks not installed — local secret scan skipped. CI will still run it.\n' >&2
+  printf '             Install: brew install gitleaks  (or see https://github.com/gitleaks/gitleaks)\n' >&2
+fi

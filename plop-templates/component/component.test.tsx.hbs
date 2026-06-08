@@ -1,0 +1,12 @@
+import { describe, expect, it } from "vitest";
+
+import { render, screen } from "@/testing/test-utils";
+
+import { {{pascalCase name}} } from "./{{kebabCase name}}";
+
+describe("{{pascalCase name}}", () => {
+  it("renders children", () => {
+    render(<{{pascalCase name}}>hello</{{pascalCase name}}>);
+    expect(screen.getByText("hello")).toBeInTheDocument();
+  });
+});

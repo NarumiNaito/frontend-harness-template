@@ -1,0 +1,39 @@
+# CODEOWNERS — auto-assign reviewers per layer.
+# Syntax: <pattern> <owner...>   Owners are GitHub users/teams (e.g. @org/team).
+#
+# TODO(template): replace every @TODO-template-owner below with a real GitHub
+# handle or team (e.g. @your-org/eng). `git grep "@TODO-template-owner"` to find.
+
+# ── Default fallback ────────────────────────────────────────────────
+*                                @TODO-template-owner
+
+# ── Infrastructure / build / config ────────────────────────────────
+/.github/                        @TODO-template-owner
+/.husky/                         @TODO-template-owner
+/.vscode/                        @TODO-template-owner
+/eslint.config.mjs               @TODO-template-owner
+/next.config.ts                  @TODO-template-owner
+/tsconfig.json                   @TODO-template-owner
+/vitest.config.ts                @TODO-template-owner
+/playwright.config.ts            @TODO-template-owner
+/.dependency-cruiser.cjs         @TODO-template-owner
+/knip.json                       @TODO-template-owner
+/commitlint.config.mjs           @TODO-template-owner
+/plopfile.mjs                    @TODO-template-owner
+/plop-templates/                 @TODO-template-owner
+/package.json                    @TODO-template-owner
+/pnpm-lock.yaml                  @TODO-template-owner
+
+# ── Agent rules (require careful review) ───────────────────────────
+/AGENTS.md                       @TODO-template-owner
+/CLAUDE.md                       @TODO-template-owner
+
+# ── Application layers (bulletproof-react) ─────────────────────────
+/src/app/                        @TODO-template-owner
+/src/features/                   @TODO-template-owner
+/src/shared/                     @TODO-template-owner
+/src/testing/                    @TODO-template-owner
+/tests/                          @TODO-template-owner
+
+# ── Storybook ──────────────────────────────────────────────────────
+/.storybook/                     @TODO-template-owner

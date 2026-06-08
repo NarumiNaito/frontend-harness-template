@@ -1,0 +1,11 @@
+
+import { expect, test } from "@playwright/test";
+
+// Auto-generated smoke spec for /{{segment}}.
+// If the segment contains dynamic params (e.g. [id]), replace them with a real
+// fixture value before the spec is meaningful — otherwise it will 404.
+test("/{{segment}} renders @smoke", async ({ page }) => {
+  const response = await page.goto("/{{segment}}");
+  expect(response?.ok(), `GET /{{segment}} should not 4xx/5xx`).toBe(true);
+  await expect(page.locator("main, [role='main']").first()).toBeVisible();
+});

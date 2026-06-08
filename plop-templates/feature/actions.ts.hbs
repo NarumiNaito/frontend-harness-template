@@ -1,0 +1,47 @@
+"use server";
+
+import { z } from "zod";
+
+import { AppError } from "@/shared/errors/AppError";
+import { requireAuth } from "@/shared/auth/requireAuth";
+import { getRequestLogger } from "@/shared/lib/logger";
+import { captureError } from "@/shared/observability/errorReporter";
+
+// Server Actions for the {{name}} feature.
+// Every export from this file is a Server Action ("use server" applies file-wide).
+//
+// REQUIRED skeleton for every action — do not skip steps, do not reorder:
+//   1. await requireAuth()   → AI mustn't ship an unauthenticated mutation
+//   2. zod.parse(input)      → trust nothing the client sent
+//   3. try { domain work } catch { captureError + rethrow AppError }
+//   4. revalidatePath / redirect
+//
+// If you delete any of these steps, document why in the PR description.
+
+const create{{pascalCase name}}Schema = z.object({
+  // TODO: replace with real fields. Keep this schema authoritative — do NOT
+  // pass `unknown` straight into the database.
+  name: z.string().min(1).max(200),
+});
+
+export async function create{{pascalCase name}}(formData: FormData) {
+  const log = await getRequestLogger();
+  const user = await requireAuth();
+
+  const parsed = create{{pascalCase name}}Schema.safeParse({
+    name: formData.get("name"),
+  });
+  if (!parsed.success) {
+    throw new AppError("invalid input", { cause: parsed.error.flatten() });
+  }
+
+  try {
+    // TODO: call db / external API with parsed.data and `user.id`
+    log.info({ userId: user.id }, "{{name}} created");
+  } catch (cause) {
+    captureError(cause, { scope: "create{{pascalCase name}}", userId: user.id });
+    throw new AppError("{{name}}-unavailable", { cause });
+  }
+
+  // TODO: revalidatePath("/{{name}}") or redirect(`/{{name}}/${id}`)
+}

@@ -1,0 +1,100 @@
+# Repository configuration as code, synced by the Probot/settings GitHub App.
+#
+# WHY THIS FILE EXISTS:
+#   Branch protection rules and repository toggles normally live in the GitHub
+#   web UI, which means they are invisible to code review, untracked in git
+#   history, and can be silently weakened by a maintainer with admin access.
+#   This file makes those settings declarative and reviewable like any other
+#   change.
+#
+# HOW TO ACTIVATE:
+#   1. Install https://github.com/apps/settings on this repository
+#      (or org-wide). The app reads ONLY this file from the default branch.
+#   2. On the next push to `main`, the app applies the config below.
+#   3. Subsequent edits to this file go through PR review; merging to `main`
+#      reapplies the new settings.
+#
+# CONSTRAINTS:
+#   - The app must have admin permission on the repo (it sets branch protection).
+#   - `required_status_checks.contexts` must match the literal `name:` field
+#     of each workflow job (NOT the workflow filename). When you rename a job
+#     `name:`, also rename it here, or branch protection will block forever
+#     waiting for a check that never reports.
+#   - `enforce_admins: true` means even admins can't bypass — intentional.
+#     If you need an emergency hotfix path, temporarily flip this to `false`
+#     via PR, merge the fix, then flip back. Don't disable the protection rule.
+
+repository:
+  has_issues: true
+  has_projects: false
+  has_wiki: false
+  has_discussions: false
+
+  # Squash-only keeps history linear and Conventional Commits intact.
+  # Merge commits / rebase merges would let contributors land non-conventional
+  # commit messages on main, breaking release-please's changelog generation.
+  allow_squash_merge: true
+  allow_merge_commit: false
+  allow_rebase_merge: false
+  squash_merge_commit_title: PR_TITLE
+  squash_merge_commit_message: PR_BODY
+
+  allow_auto_merge: true
+  delete_branch_on_merge: true
+  allow_update_branch: true
+
+  default_branch: main
+
+# Repository-level secret scanning / push protection.
+# Free for public repos; requires GitHub Advanced Security on private repos.
+# If GHAS is unavailable, comment this block out — settings app will warn but
+# won't block other changes.
+security:
+  secret_scanning:
+    status: enabled
+  secret_scanning_push_protection:
+    status: enabled
+
+branches:
+  - name: main
+    protection:
+      required_pull_request_reviews:
+        required_approving_review_count: 1
+        dismiss_stale_reviews: true
+        require_code_owner_reviews: true
+        require_last_push_approval: true
+
+      required_status_checks:
+        # `strict: true` requires PR branch to be up-to-date with main before
+        # merge. Combined with auto-merge + Dependabot, this means stale
+        # branches re-run CI automatically.
+        strict: true
+        # Each context here MUST match a job's `name:` field exactly. If a
+        # workflow renames a job, update this list in the same PR.
+        contexts:
+          # ci.yml jobs
+          - "Lint / Typecheck / Unit"
+          - "Supply chain / secret scan"
+          - "Build + Bundle size gate"
+          - "E2E merged report"
+          - "Storybook (build + a11y/test-runner)"
+          # codeql.yml — matrix expands to one context per language
+          - "Analyze (javascript-typescript)"
+          # dependency-review.yml
+          - "Review new dependencies"
+          # pr-title.yml
+          - "Conventional Commits title"
+          # actionlint.yml
+          - "Lint workflows"
+
+      # No raw push to main. PR-only.
+      enforce_admins: true
+      required_linear_history: true
+      allow_force_pushes: false
+      allow_deletions: false
+      required_conversation_resolution: true
+
+      # Commit signing is a separate operational choice. Leaving false here
+      # means contributors don't need GPG/SSH signing keys configured to
+      # contribute. Enable once the team has signing infrastructure in place.
+      required_signatures: false

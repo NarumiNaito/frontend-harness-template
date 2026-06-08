@@ -1,0 +1,63 @@
+{
+  "finding_counts": {
+    ".storybook/test-runner.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "next.config.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "scripts/check-server-action-auth.mjs": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/proxy.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/shared/auth/requireAuth.ts": {
+      "crap_high": {
+        "count": 1
+      }
+    },
+    "src/shared/lib/apiClient.ts": {
+      "crap_critical": {
+        "count": 1
+      }
+    },
+    "src/shared/observability/sentryRedact.ts": {
+      "crap_high": {
+        "count": 2
+      }
+    },
+    "src/shared/security/csrf.ts": {
+      "crap_moderate": {
+        "count": 1
+      }
+    },
+    "src/shared/security/fetchGuard.ts": {
+      "crap_high": {
+        "count": 3
+      }
+    },
+    "src/shared/security/rateLimit.ts": {
+      "crap_high": {
+        "count": 1
+      },
+      "crap_moderate": {
+        "count": 1
+      }
+    }
+  },
+  "runtime_coverage_findings": [],
+  "target_keys": [
+    "src/shared/security/fetchGuard.ts:untested risk",
+    "src/shared/lib/apiClient.ts:dead code",
+    "src/shared/auth/requireAuth.ts:dead code"
+  ]
+}

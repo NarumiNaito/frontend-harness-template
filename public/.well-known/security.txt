@@ -1,0 +1,18 @@
+# RFC 9116 vulnerability disclosure descriptor.
+# See https://www.rfc-editor.org/rfc/rfc9116 — and .github/SECURITY.md for
+# the actual reporting workflow this file points to.
+#
+# TODO(template): when adopting this template:
+#   1. Replace OWNER/REPO below with your GitHub slug.
+#   2. Replace https://example.com with your production URL (match
+#      NEXT_PUBLIC_APP_URL in .env).
+#   3. Update Expires: to ~12 months in the future and add a calendar
+#      reminder to rotate it. RFC 9116 §2.5 requires Expires to be a
+#      future date — an expired file is effectively no file.
+#   4. Optionally add a Contact: mailto: line for direct email triage.
+
+Contact: https://github.com/OWNER/REPO/security/advisories/new
+Expires: 2027-06-09T00:00:00.000Z
+Preferred-Languages: en, ja
+Canonical: https://example.com/.well-known/security.txt
+Policy: https://github.com/OWNER/REPO/blob/main/.github/SECURITY.md

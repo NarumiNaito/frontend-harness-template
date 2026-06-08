@@ -1,0 +1,322 @@
+name: CI
+
+# All third-party actions are pinned to a full commit SHA + version comment.
+# Rationale: tag refs (@v4) are mutable — a compromised tag pushes malicious
+# code into our CI. SHA pins are immutable and Dependabot updates them safely
+# via the `package-ecosystem: github-actions` entry in .github/dependabot.yml.
+# When upgrading, paste the new SHA + bump the trailing comment.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  validate:
+    name: Lint / Typecheck / Unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # commitlint needs the full history to compare PR commits to the base.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run arch
+      - run: pnpm run knip
+      # Fallow: codebase-intelligence layer that catches duplication, complexity
+      # hotspots, and changed-code regressions — categories that knip / depcruise
+      # don't cover. Sub-second (Rust-native) so it's cheap to run on every PR.
+      # See AGENTS.md §2.5 for why this runs alongside knip rather than replacing it.
+      - run: pnpm run audit:code
+      - run: pnpm run check:auth
+      - run: pnpm run test:run -- --coverage
+
+      # Re-run commitlint server-side so `--no-verify` locally doesn't bypass it.
+      - name: Commitlint (PR commits)
+        if: github.event_name == 'pull_request'
+        run: pnpm exec commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: ignore
+
+  security:
+    name: Supply chain / secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Fail on known high/critical vulnerabilities in prod dependencies.
+      # Tune `--audit-level` upward (critical) if false positives become noisy,
+      # but don't disable this job — Dependabot only opens PRs, it doesn't gate.
+      - name: pnpm audit (prod, high+)
+        run: pnpm audit --prod --audit-level=high
+
+      # Catch accidentally-committed secrets (.env, AWS keys, etc.) before merge.
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # License gate — fails on copyleft (GPL/AGPL/SSPL) or non-commercial
+      # CC licenses in production deps. devDeps are not checked because they
+      # don't ship. Tune the BLOCKED list in scripts/check-licenses.mjs.
+      - name: License check
+        run: pnpm run check:licenses
+
+  build:
+    name: Build + Bundle size gate
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # ALLOW_INMEMORY_RATELIMIT bypasses the next.config.ts production guard
+      # that normally requires UPSTASH_REDIS_REST_URL/_TOKEN. CI only verifies
+      # the build compiles — it never deploys, so the in-memory limiter is fine
+      # for this step. Real deploys MUST provide the Upstash creds.
+      #
+      # AUTH_* vars are dummies — only the build guard checks they exist.
+      # Runtime verifier (jose JWKS fetch) is not exercised by `next build`.
+      - run: pnpm run build
+        env:
+          ALLOW_INMEMORY_RATELIMIT: "true"
+          AUTH_JWT_ISSUER: https://ci.dummy.example.com/
+          AUTH_JWT_AUDIENCE: ci-dummy-audience
+          AUTH_JWT_JWKS_URL: https://ci.dummy.example.com/.well-known/jwks.json
+
+      # Fails the build if bundle exceeds the budgets in .size-limit.json.
+      # Tune limits after the first green run lands the real numbers.
+      - name: Bundle size budget
+        run: pnpm run size
+
+  e2e:
+    name: E2E (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Build first so Playwright (via playwright.config.ts) can run against
+      # `next start`, not `next dev`. This is the only way CSP / HSTS / cache
+      # behavior gets exercised the way it actually ships.
+      - run: pnpm run build
+        env:
+          ALLOW_INMEMORY_RATELIMIT: "true"
+          AUTH_JWT_ISSUER: https://ci.dummy.example.com/
+          AUTH_JWT_AUDIENCE: ci-dummy-audience
+          AUTH_JWT_JWKS_URL: https://ci.dummy.example.com/.well-known/jwks.json
+      # Sharded execution: each shard runs ~1/4 of the suite in parallel.
+      # `blob` reporter is required for cross-shard report merging — see e2e-report job.
+      - name: Run Playwright (sharded)
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob
+
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: always()
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report
+          retention-days: 1
+
+      # VRT failures land in test-results/<test>/<name>-diff.png alongside
+      # actual / expected PNGs. Surface these per-shard so e2e-report can
+      # collect them into a single PR comment.
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: failure()
+        with:
+          name: vrt-diffs-${{ matrix.shard }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  e2e-report:
+    name: E2E merged report
+    if: always()
+    runs-on: ubuntu-latest
+    needs: e2e
+    permissions:
+      contents: read
+      # Required by sticky-pull-request-comment to post / update the VRT
+      # diff comment. On forked-PR runs GitHub downgrades this to read-only
+      # (security default), so the comment step silently no-ops — that's
+      # intentional, we don't want fork PRs to be able to spoof comments.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      # Merge per-shard blob reports into one HTML report so failures
+      # across shards are reviewable from a single artifact.
+      - run: pnpm exec playwright merge-reports --reporter html ./all-blob-reports
+
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
+
+      # Pull per-shard VRT diffs (uploaded by the e2e job on failure) into
+      # a single tree so the next step can enumerate them.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: always()
+        with:
+          path: vrt-diffs
+          pattern: vrt-diffs-*
+          merge-multiple: true
+
+      # On PR with VRT diff files present, post / update a sticky PR comment
+      # listing the failed specs and linking to the merged HTML report
+      # artifact. Posting raw diff PNGs in-comment is not possible without
+      # uploading them somewhere referenceable, but listing failures + linking
+      # to the report cuts the "where do I look?" step out of code review.
+      - name: Detect VRT diffs
+        if: always() && github.event_name == 'pull_request'
+        id: vrt
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vrt-diffs
+          diffs=$(find vrt-diffs -type f -name "*-diff.png" 2>/dev/null | sort || true)
+          if [ -z "$diffs" ]; then
+            echo "has_diffs=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo 'list<<DIFF_EOF'
+            echo "$diffs" | sed 's|vrt-diffs/||; s|^|- `|; s|$|`|'
+            echo 'DIFF_EOF'
+          } >> "$GITHUB_OUTPUT"
+          echo "has_diffs=true" >> "$GITHUB_OUTPUT"
+
+      - name: Post VRT diff PR comment
+        if: always() && github.event_name == 'pull_request' && steps.vrt.outputs.has_diffs == 'true'
+        uses: marocchino/sticky-pull-request-comment@d2ad0de260ae8b0235ce059e63f2949ba9e05943 # v2.9.4
+        with:
+          header: vrt-diffs
+          message: |
+            ### Visual regression diffs detected
+
+            The following Playwright `toHaveScreenshot()` baselines diverged from the captured run:
+
+            ${{ steps.vrt.outputs.list }}
+
+            **What to do:**
+            1. Download the `playwright-report` and `vrt-diffs-*` artifacts from this workflow run.
+            2. Open the diff PNGs in `vrt-diffs/`. Each spec writes `<name>-actual.png`, `<name>-expected.png`, `<name>-diff.png` triples — compare side-by-side.
+            3. If the change is **intentional**: regenerate baselines on Linux by manually dispatching `.github/workflows/vrt-baselines.yml`, download the `vrt-baselines` artifact, drop the PNGs into `tests/visual/*-snapshots/`, and commit.
+            4. If the change is **unintentional**: fix the layout / styling in your branch.
+
+            (This comment is auto-updated on each push to this PR.)
+  storybook:
+    name: Storybook (build + a11y/test-runner)
+    runs-on: ubuntu-latest
+    needs: validate
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # test-storybook uses Playwright (chromium) under the hood — same binary
+      # the e2e job installs. Pinned to chromium only to keep CI fast.
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run build-storybook
+      # Serves storybook-static + runs every story headlessly via @storybook/test-runner.
+      # axe-playwright (configured in .storybook/test-runner.ts) asserts a11y rules.
+      - run: pnpm run test-storybook
+
+      - uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        if: always()
+        with:
+          name: storybook-static
+          path: storybook-static
+          retention-days: 7
+          if-no-files-found: ignore

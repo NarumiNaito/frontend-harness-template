@@ -1,0 +1,54 @@
+name: PR Title
+
+# `commitlint --from --to` in ci.yml already validates the INDIVIDUAL commits
+# on a PR, but GitHub's squash-merge replaces them with the PR TITLE as the
+# final commit message. Without this check, a PR with valid commits can still
+# land on main with a non-Conventional title.
+#
+# Mirrors commitlint.config.mjs `type-enum`.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Conventional Commits title
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@0723387faaf9b38adef4775cd42cfd5155ed6017 # v5.5.3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Keep in sync with commitlint.config.mjs `type-enum`.
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          # subject-case is intentionally permissive (matches commitlint config).
+          subjectPattern: ^.+$
+          # Don't require scopes — Conventional Commits makes them optional and
+          # forcing them tends to produce noise like `chore(deps): ...` on every
+          # Dependabot PR.
+          requireScope: false
+          # Post / update a sticky comment that explains the failure to the PR
+          # author. Stays out of the way on success.
+          headerPatternCorrespondence: type, scope, subject

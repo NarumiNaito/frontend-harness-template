@@ -1,0 +1,61 @@
+name: Lighthouse CI
+
+# Runtime performance / a11y / best-practices gate. Complements size-limit:
+#   - size-limit catches "bundle ballooned"
+#   - lighthouse catches "ships fine but renders slow / fails a11y / leaks console errors"
+#
+# Thresholds live in .lighthouserc.json. Adjust there, not here.
+# `temporary-public-storage` uploads each report to a Google-hosted bucket
+# (24-hour retention) so PR comments can link to the full HTML report. Swap
+# to a self-hosted LHCI server if you need long-term history.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  lighthouse:
+    name: Lighthouse audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 11
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Build against the same env-var stubs the CI build job uses so that
+      # next.config.ts production guards don't trip. See ci.yml for context.
+      - run: pnpm run build
+        env:
+          ALLOW_INMEMORY_RATELIMIT: "true"
+          AUTH_JWT_ISSUER: https://ci.dummy.example.com/
+          AUTH_JWT_AUDIENCE: ci-dummy-audience
+          AUTH_JWT_JWKS_URL: https://ci.dummy.example.com/.well-known/jwks.json
+
+      # treosh's action handles: start server (via startServerCommand in
+      # .lighthouserc.json), run Lighthouse N times, assert thresholds,
+      # upload to temporary-public-storage, and post a PR comment with the
+      # report URL.
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          configPath: ./.lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true

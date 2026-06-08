@@ -1,0 +1,21 @@
+[
+  {
+    "name": "First-load shared JS (framework + main + webpack)",
+    "path": [
+      ".next/static/chunks/main-*.js",
+      ".next/static/chunks/framework-*.js",
+      ".next/static/chunks/webpack-*.js"
+    ],
+    "limit": "180 KB"
+  },
+  {
+    "name": "Per-route app chunks (all routes combined)",
+    "path": [".next/static/chunks/app/**/*.js"],
+    "limit": "150 KB"
+  },
+  {
+    "name": "Total static chunks (overall bundle ceiling)",
+    "path": [".next/static/chunks/**/*.js"],
+    "limit": "600 KB"
+  }
+]

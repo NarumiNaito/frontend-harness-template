@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/mcp.json",
+  "mcpServers": {
+    "playwright-test": {
+      "command": "pnpm",
+      "args": ["exec", "playwright", "run-test-mcp-server", "--headless"]
+    }
+  }
+}

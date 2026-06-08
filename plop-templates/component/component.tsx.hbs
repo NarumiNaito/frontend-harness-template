@@ -1,0 +1,9 @@
+import { cn } from "@/shared/utils/cn";
+
+import type { ComponentPropsWithoutRef } from "react";
+
+type {{pascalCase name}}Props = ComponentPropsWithoutRef<"div">;
+
+export function {{pascalCase name}}({ className, ...props }: {{pascalCase name}}Props) {
+  return <div className={cn("", className)} {...props} />;
+}
